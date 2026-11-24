@@ -50,7 +50,14 @@ expect suspend fun getHtmlVisualizationFromXML(xml: Path): String?
 expect suspend fun getHtmlVisualizationFromXML(xml: PlatformFile): String?
 
 suspend fun getHtmlWithAttachments(pdf: PlatformFile): String? {
-    val attachments = getAttachmentsFromPdf(pdf)
+    val pdfAttachments = getAttachmentsFromPdf(pdf)
+
+    val xmlAttachments = getXmlFromPdf(pdf)
+        ?.let { getAttachmentsFromXml(it) }
+        ?: emptyList()
+
+    val attachments = pdfAttachments + xmlAttachments
+
     val rawHtml = getHtmlVisualizationFromPdf(pdf) ?: return null
     return postProcessHtmlForAttachments(rawHtml, attachments)
 }
