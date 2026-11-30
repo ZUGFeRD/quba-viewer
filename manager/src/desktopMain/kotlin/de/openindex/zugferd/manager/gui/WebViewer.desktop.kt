@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.SwingPanel
 import de.openindex.zugferd.manager.LocalAppState
 import de.openindex.zugferd.manager.sections.SearchState
+import de.openindex.zugferd.manager.utils.SESSION_TEMP
 import de.openindex.zugferd.manager.utils.getCefBrowser
 import de.openindex.zugferd.manager.utils.installWebView
 import kotlinx.coroutines.Dispatchers
@@ -75,7 +76,9 @@ actual fun WebViewer(html: String, modifier: Modifier, search: SearchState?) {
         }
     }
 
-    // HTML in Temp-Datei schreiben statt Base64 Data-URL (vermeidet CEF-URL-Längengrenze bei großen Dateien)
+    // HTML in Temp-Datei schreiben statt Base64 Data-URL (vermeidet CEF-URL-Längengrenze bei großen Dateien).
+    // Sie liegt im Temp-Ordner der Sitzung, der beim Beenden oder nach einem Absturz beim nächsten Start
+    // gelöscht wird (SessionTempFiles).
     var fileUrl by remember { mutableStateOf("") }
     var currentTempFile by remember { mutableStateOf<File?>(null) }
 
@@ -83,7 +86,7 @@ actual fun WebViewer(html: String, modifier: Modifier, search: SearchState?) {
         // Off the UI thread: the HTML of a large invoice can be several megabytes.
         val f = withContext(Dispatchers.IO) {
             val finalHtml = if (isDark) html.withQubaDarkStyle() else html
-            File.createTempFile("quba_html_", ".html").also { file ->
+            File.createTempFile("preview_", ".html", SESSION_TEMP.subDir("html")).also { file ->
                 file.writeText(finalHtml, Charsets.UTF_8)
             }
         }

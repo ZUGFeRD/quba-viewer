@@ -37,6 +37,7 @@ import ch.qos.logback.classic.ClassicConstants
 import de.openindex.zugferd.manager.utils.APP_LAUNCHER
 import de.openindex.zugferd.manager.utils.InvoiceHtmlRenderer
 import de.openindex.zugferd.manager.utils.LOGS_DIR
+import de.openindex.zugferd.manager.utils.SESSION_TEMP
 import de.openindex.zugferd.manager.utils.SHUTDOWN_HANDLER
 import de.openindex.zugferd.manager.utils.getPlatform
 import de.openindex.zugferd.manager.utils.installWebView
@@ -115,6 +116,14 @@ fun main() {
         start()
     }
 
+    // Delete temp folders that earlier sessions left behind after a crash, "End task" or a
+    // power loss. Folders of Quba windows that are still running stay (see SessionTempFiles).
+    Thread({ SESSION_TEMP.deleteLeftovers() }, "quba-temp-cleanup").apply {
+        isDaemon = true
+        priority = Thread.MIN_PRIORITY
+        start()
+    }
+
     /*sorgen dafür, dass CEF beim Programmstart vorbereitet wird,
      *damit der allererste Klick auf „Select e‑Invoice” keinen CEF‑Initialisierungsfehler mehr auslöst.
     */
@@ -152,13 +161,19 @@ fun main() {
 
         Runtime.getRuntime().addShutdownHook(Thread {
             APP_LOGGER.info("Shutdown hook was triggered...")
-            val visualsState = AppSection.VISUALISATION.state as de.openindex.zugferd.manager.sections.VisualsSectionState
-            val paths = visualsState.documents.mapNotNull { it.sourceFile?.file?.absolutePath }
-            appState.preferences.setOpenTabs(paths, visualsState.selectedIndex)
-            SHUTDOWN_HANDLER.saveSettingsOnShutdown(
-                preferences = appState.preferences,
-                windowState = windowState,
-            )
+            try {
+                val visualsState = AppSection.VISUALISATION.state as de.openindex.zugferd.manager.sections.VisualsSectionState
+                val paths = visualsState.documents.mapNotNull { it.sourceFile?.file?.absolutePath }
+                appState.preferences.setOpenTabs(paths, visualsState.selectedIndex)
+                SHUTDOWN_HANDLER.saveSettingsOnShutdown(
+                    preferences = appState.preferences,
+                    windowState = windowState,
+                )
+            } finally {
+                // After the browsers are closed (saveSettingsOnShutdown), so they no longer
+                // hold the files.
+                SESSION_TEMP.deleteSession()
+            }
         })
 
         Window(

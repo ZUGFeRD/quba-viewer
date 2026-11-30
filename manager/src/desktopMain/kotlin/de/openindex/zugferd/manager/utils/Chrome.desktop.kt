@@ -197,7 +197,7 @@ private fun openAttachmentLink(key: String) {
             showAttachmentUnavailable(Res.string.AppVisualisationAttachmentReadError, null)
             return@Thread
         }
-        openAttachment(entry)
+        openAttachment(key, entry)
     }, "quba-load-attachment").apply {
         isDaemon = true
         start()
@@ -259,16 +259,17 @@ private val INVALID_FILE_NAME_CHARS = Regex("""[\\/:*?"<>|\p{Cntrl}]""")
  * Office documents and CSV open in the program the operating system associates with the
  * file type. Everything else, and anything without such a program, gets a save dialog, so
  * the file is always reachable but never executed. Runs off the CEF thread; the temp file
- * is only written on click.
+ * is only written on click. [key] is the attachment's key, so a second click on the same
+ * attachment reuses its temp file (and its viewer window).
  */
-fun openAttachment(entry: AttachmentEntry) {
+fun openAttachment(key: String, entry: AttachmentEntry) {
     Thread({
         try {
             when (attachmentOpenMode(entry)) {
                 AttachmentOpenMode.VIEWER ->
-                    openAttachmentInWindow(writeAttachmentToTempFile(entry).toURI().toString(), entry)
+                    openAttachmentInWindow(key, acquireAttachmentTempFile(key, entry, forViewer = true), entry)
                 AttachmentOpenMode.SYSTEM_APP ->
-                    openWithSystemApp(writeAttachmentToTempFile(entry), entry)
+                    openWithSystemApp(acquireAttachmentTempFile(key, entry, forViewer = false).file, entry)
                 AttachmentOpenMode.SAVE_ONLY -> {
                     APP_LOGGER.info("Anhang '${entry.name}' wird nicht geöffnet, nur zum Speichern angeboten.")
                     javax.swing.SwingUtilities.invokeLater { saveAttachmentAs(entry, null) }
@@ -301,16 +302,91 @@ private fun attachmentFileName(entry: AttachmentEntry): String =
     safeFileName(withExtension(entry.name, entry.mimeType))
 
 /**
- * Writes the attachment under its own name (plus a fitting extension) into a fresh temp
- * folder. The viewer window title and external programs then show the real file name, and
- * the operating system can pick the right program by extension.
+ * Temp file of an opened attachment. [users] counts the viewer windows showing it; files
+ * handed to another program have none, as Quba can't tell when that program is done.
  */
-private fun writeAttachmentToTempFile(entry: AttachmentEntry): java.io.File {
-    val dir = java.nio.file.Files.createTempDirectory("quba_att_").toFile().apply { deleteOnExit() }
-    return java.io.File(dir, attachmentFileName(entry)).apply {
-        deleteOnExit()
-        writeBytes(entry.bytes)
+private class AttachmentTempFile(val file: java.io.File) {
+    var users = 0
+}
+
+/** Temp file per attachment key. Guarded by itself. */
+private val attachmentTempFiles = HashMap<String, AttachmentTempFile>()
+private var attachmentTempDirCount = 0
+
+/**
+ * The temp file for the attachment [key], written under the attachment's own name (plus a
+ * fitting extension) into the session's temp folder. The viewer window title and external
+ * programs then show the real file name, and the operating system can pick the right program
+ * by extension.
+ *
+ * Clicking the same attachment again reuses its file instead of writing a new copy each
+ * time, as long as the file still holds exactly the attachment. If it was changed outside
+ * Quba (edited and saved in Excel, say), that file stays untouched and a fresh copy is
+ * written next to it. With [forViewer] the file counts one more user, to be handed back with
+ * [releaseAttachmentTempFile] when its window closes.
+ */
+private fun acquireAttachmentTempFile(key: String, entry: AttachmentEntry, forViewer: Boolean): AttachmentTempFile =
+    synchronized(attachmentTempFiles) {
+        val current = attachmentTempFiles[key]
+        val record = when {
+            current != null && current.file.isFile && current.file.holds(entry.bytes) -> current
+            current != null && !current.file.exists() -> current.also {
+                it.file.parentFile.mkdirs()
+                writeFileCompletely(it.file, entry.bytes)
+            }
+            else -> {
+                val dir = java.io.File(SESSION_TEMP.subDir("attachments"), (++attachmentTempDirCount).toString())
+                dir.mkdirs()
+                AttachmentTempFile(java.io.File(dir, attachmentFileName(entry))).also {
+                    writeFileCompletely(it.file, entry.bytes)
+                    attachmentTempFiles[key] = it
+                }
+            }
+        }
+        if (forViewer) record.users++
+        record
     }
+
+/** Whether this file has exactly the content [bytes]. */
+private fun java.io.File.holds(bytes: ByteArray): Boolean =
+    try {
+        length() == bytes.size.toLong() &&
+            inputStream().use(::sizeAndContentHash) == (bytes.size to bytes.contentHashCode())
+    } catch (e: java.io.IOException) {
+        false
+    }
+
+/**
+ * Hands back a viewer window's use of [record]. Once no window shows it any more, the file is
+ * deleted. Chromium may still hold it for a moment after its window closed, so a failed
+ * attempt is repeated a few times; what is left after that goes with the session folder.
+ */
+private fun releaseAttachmentTempFile(key: String, record: AttachmentTempFile) {
+    synchronized(attachmentTempFiles) {
+        record.users--
+        if (record.users > 0) return
+        if (deleteAttachmentTempFile(key, record)) return
+    }
+    Thread({
+        for (delayMs in longArrayOf(500, 1_000, 2_000, 4_000, 8_000)) {
+            Thread.sleep(delayMs)
+            synchronized(attachmentTempFiles) {
+                if (record.users > 0 || deleteAttachmentTempFile(key, record)) return@Thread
+            }
+        }
+        APP_LOGGER.debug("Anhang-Temp-Datei bleibt bis zum Beenden: ${record.file}")
+    }, "quba-delete-attachment").apply {
+        isDaemon = true
+        start()
+    }
+}
+
+/** Deletes the unused file of [record] and its folder. Caller holds the lock. */
+private fun deleteAttachmentTempFile(key: String, record: AttachmentTempFile): Boolean {
+    if (record.file.exists() && !record.file.delete()) return false
+    record.file.parentFile?.delete()
+    if (attachmentTempFiles[key] === record) attachmentTempFiles.remove(key)
+    return true
 }
 
 private fun safeFileName(name: String): String {
@@ -688,9 +764,33 @@ private fun enableVerboseLogging() {
     System.setProperty("jcef.log.trace_thread", "true")
 }
 
-private fun openAttachmentInWindow(url: String, entry: AttachmentEntry) {
+/** Open viewer windows by attachment key. Touched on the UI thread only. */
+private val attachmentWindows = HashMap<String, javax.swing.JFrame>()
+
+/**
+ * Shows the attachment in Quba's viewer window, or brings its window to the front if it is
+ * already open. Closing the window hands back its use of [tempFile], which deletes the file
+ * once no window shows it.
+ */
+private fun openAttachmentInWindow(key: String, tempFile: AttachmentTempFile, entry: AttachmentEntry) {
     val title = entry.name
+    val url = tempFile.file.toURI().toString()
     javax.swing.SwingUtilities.invokeLater {
+        attachmentWindows[key]?.let { open ->
+            releaseAttachmentTempFile(key, tempFile)
+            open.extendedState = open.extendedState and java.awt.Frame.ICONIFIED.inv()
+            open.toFront()
+            open.requestFocus()
+            return@invokeLater
+        }
+        // Hands the window's use of the temp file back exactly once, whichever way it ends.
+        var handedBack = false
+        fun handBack() {
+            if (handedBack) return
+            handedBack = true
+            releaseAttachmentTempFile(key, tempFile)
+        }
+        var createdFrame: javax.swing.JFrame? = null
         try {
             // Use a dedicated CefClient per popup — sharing CEF_CLIENT with the main browser
             // causes the second browser to render blank.
@@ -710,8 +810,20 @@ private fun openAttachmentInWindow(url: String, entry: AttachmentEntry) {
 
             val popupBrowser = popupClient.createBrowser(url, org.cef.browser.CefRendering.DEFAULT, false)
 
-            val frame = javax.swing.JFrame(title)
+            val frame = javax.swing.JFrame(title).also { createdFrame = it }
             frame.defaultCloseOperation = javax.swing.JFrame.DISPOSE_ON_CLOSE
+
+            // Clean up the popup client and the temp file when the window is closed.
+            attachmentWindows[key] = frame
+            frame.addWindowListener(object : java.awt.event.WindowAdapter() {
+                override fun windowClosed(e: java.awt.event.WindowEvent?) {
+                    popupBrowser.close(true)
+                    popupClient.dispose()
+                    attachmentWindows.remove(key, frame)
+                    handBack()
+                }
+            })
+
             frame.setSize(900, 700)
             frame.setLocationRelativeTo(null)
             // Reuse the icon from the main Compose window (has the full SVG rendered).
@@ -742,16 +854,13 @@ private fun openAttachmentInWindow(url: String, entry: AttachmentEntry) {
             // Show the frame first so the native window exists before CEF tries to render into it.
             frame.isVisible = true
             frame.contentPane.validate()
-
-            // Clean up the popup client when the window is closed.
-            frame.addWindowListener(object : java.awt.event.WindowAdapter() {
-                override fun windowClosed(e: java.awt.event.WindowEvent?) {
-                    popupBrowser.close(true)
-                    popupClient.dispose()
-                }
-            })
         } catch (e: Exception) {
             APP_LOGGER.error("Anhang-Fenster konnte nicht geöffnet werden.", e)
+            createdFrame?.let {
+                attachmentWindows.remove(key, it)
+                it.dispose()
+            }
+            handBack()
         }
     }
 }

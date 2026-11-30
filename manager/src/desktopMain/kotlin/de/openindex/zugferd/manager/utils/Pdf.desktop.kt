@@ -102,8 +102,10 @@ private fun getVisualizerLanguage(): ZUGFeRDVisualizer.Language =
 suspend fun exportVisualizationAsPdf(xml: String, target: PlatformFile) {
     val language = getVisualizerLanguage()
     withContext(Dispatchers.IO) {
-        val tempXml = File.createTempFile("quba_visual_export_", ".xml")
-        val tempPdf = File.createTempFile("quba_visual_export_", ".pdf")
+        // In the session's temp folder, so a crash during export leaves nothing behind for long.
+        val exportDir = SESSION_TEMP.subDir("export")
+        val tempXml = File.createTempFile("visual_export_", ".xml", exportDir)
+        val tempPdf = File.createTempFile("visual_export_", ".pdf", exportDir)
         try {
             tempXml.writeText(xml, Charsets.UTF_8)
             ZUGFeRDVisualizer().toPDF(tempXml.absolutePath, tempPdf.absolutePath, language)
