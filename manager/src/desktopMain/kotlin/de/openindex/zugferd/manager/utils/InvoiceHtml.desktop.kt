@@ -233,13 +233,13 @@ private val CUSTOM_VISUALIZATION_CSS = """
 
 /**
  * One Jsoup pass over the rendered HTML (previously two full parse/serialize rounds):
- * custom CSS, BT ids in labels, and attachment links rewired to in-memory data.
+ * custom CSS, BT ids in labels, and attachment links rewired to references into [source].
  */
-internal fun postProcessInvoiceHtml(rawHtml: String, pdfAttachments: List<Pair<String, ByteArray>>): String {
+internal fun postProcessInvoiceHtml(rawHtml: String, source: InvoiceSource): String {
     val doc = Jsoup.parse(rawHtml)
     doc.head().appendElement("style").appendText(CUSTOM_VISUALIZATION_CSS)
     addBusinessTermIds(doc)
-    linkAttachments(doc, pdfAttachments)
+    linkAttachments(doc, source)
     return doc.outerHtml()
 }
 

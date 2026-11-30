@@ -88,4 +88,10 @@ PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
     <string name="AppVisualisationAttachmentFile">Fichier:</string>
     <string name="AppVisualisationAttachmentSaveTitle">Enregistrer la pièce jointe</string>
     <string name="AppVisualisationAttachmentSaveAs">Enregistrer sous…</string>
+    <string name="AppVisualisationAttachmentUnavailableTitle">Pièce jointe indisponible</string>
+    <string name="AppVisualisationAttachmentChanged">La facture a été modifiée depuis son ouverture. Rechargez-la pour ouvrir ses pièces jointes.</string>
+    <string name="AppVisualisationAttachmentGone">La facture « %1$s » n’existe plus. Elle a été déplacée ou supprimée.</string>
+    <string name="AppVisualisationAttachmentReadError">Impossible de lire la pièce jointe dans la facture.</string>
+    <string name="AppVisualisationAttachmentReload">Recharger</string>
+    <string name="AppVisualisationAttachmentCancel">Annuler</string>
 </resources>

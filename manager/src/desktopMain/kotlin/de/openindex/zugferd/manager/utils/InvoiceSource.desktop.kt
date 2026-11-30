@@ -62,12 +62,18 @@ actual fun PlatformFile.contentKey(): String =
 
 /**
  * Reads [file] exactly once: a PDF is opened a single time with PDFBox (lazily, without
- * pulling the whole file onto the heap), which yields both the invoice XML and all embedded
- * attachments. Unlike Mustang's ZUGFeRDImporter, the invoice is not parsed into Java objects;
- * the viewer only needs the raw XML.
+ * pulling the whole file onto the heap), which yields the invoice XML and a description of
+ * every embedded file. Unlike Mustang's ZUGFeRDImporter, the invoice is not parsed into Java
+ * objects; the viewer only needs the raw XML.
+ *
+ * The bytes of embedded attachments are not kept: they stay in the PDF and are read again
+ * when the user opens one ([loadAttachment]). This keeps large attachments out of memory
+ * for as long as the file is cached or shown.
  */
 actual suspend fun readInvoiceSource(file: PlatformFile): InvoiceSource = withContext(Dispatchers.IO) {
-    val javaFile = file.file
+    val javaFile = file.file.absoluteFile
+    val fileSize = javaFile.length()
+    val fileModified = javaFile.lastModified()
     val isPdf = retryOnIoError { hasPdfHeader(javaFile) }
 
     if (isPdf) {
@@ -78,6 +84,9 @@ actual suspend fun readInvoiceSource(file: PlatformFile): InvoiceSource = withCo
             xml = xml,
             prettyXml = xml?.let(::prettyPrintIfNeeded),
             attachments = attachments,
+            filePath = javaFile.path,
+            fileSize = fileSize,
+            fileModified = fileModified,
         )
     } else {
         val xml = decodeXml(retryOnIoError { javaFile.readBytes() }).trimToNull()
@@ -86,6 +95,9 @@ actual suspend fun readInvoiceSource(file: PlatformFile): InvoiceSource = withCo
             xml = xml,
             prettyXml = xml?.let(::prettyPrintIfNeeded),
             attachments = emptyList(),
+            filePath = javaFile.path,
+            fileSize = fileSize,
+            fileModified = fileModified,
         )
     }
 }
@@ -105,7 +117,7 @@ actual suspend fun renderInvoiceHtml(source: InvoiceSource, language: Language):
     }
 
     try {
-        postProcessInvoiceHtml(rawHtml, source.attachments)
+        postProcessInvoiceHtml(rawHtml, source)
     } catch (e: Exception) {
         APP_LOGGER.error("HTML-Nachbearbeitung fehlgeschlagen.", e)
         rawHtml
@@ -131,35 +143,39 @@ private suspend fun <T> retryOnIoError(block: () -> T): T {
 }
 
 /** PDF allows the `%PDF-` header anywhere in the first 1024 bytes. */
-private fun hasPdfHeader(file: File): Boolean {
+internal fun hasPdfHeader(file: File): Boolean {
     val head = ByteArray(1024)
     val read = file.inputStream().use { it.readNBytes(head, 0, head.size) }
     return String(head, 0, read, Charsets.ISO_8859_1).contains("%PDF-")
 }
 
-private fun extractFromPdf(file: File): Pair<ByteArray?, List<Pair<String, ByteArray>>> {
+private fun extractFromPdf(file: File): Pair<ByteArray?, List<EmbeddedAttachment>> {
     Loader.loadPDF(file).use { doc ->
-        val tree = PDDocumentNameDictionary(doc.documentCatalog).embeddedFiles
-            ?: return null to emptyList()
-
-        val specs = LinkedHashMap<String, PDComplexFileSpecification>()
-        collectFileSpecs(tree, specs)
+        val specs = embeddedFileSpecs(doc) ?: return null to emptyList()
 
         var invoiceXml: ByteArray? = null
         var fallbackXml: ByteArray? = null
-        val attachments = ArrayList<Pair<String, ByteArray>>(specs.size)
+        val attachments = ArrayList<EmbeddedAttachment>(specs.size)
 
         for ((key, spec) in specs) {
             val embedded = spec.embeddedFile ?: spec.embeddedFileUnicode ?: continue
-            val bytes = embedded.toByteArray()
             val names = listOfNotNull(key, spec.filename).map { it.lowercase() }
 
-            if (invoiceXml == null && names.any { it in INVOICE_XML_NAMES }) {
-                invoiceXml = bytes
-            } else if (fallbackXml == null && names.any { it.endsWith(".xml") } && looksLikeInvoiceXml(bytes)) {
-                fallbackXml = bytes
+            if (names.any { it.endsWith(".xml") || it in INVOICE_XML_NAMES }) {
+                // Possible invoice XML: needed as a whole.
+                val bytes = embedded.toByteArray()
+                if (invoiceXml == null && names.any { it in INVOICE_XML_NAMES }) {
+                    invoiceXml = bytes
+                } else if (fallbackXml == null && looksLikeInvoiceXml(bytes)) {
+                    fallbackXml = bytes
+                }
+                attachments += EmbeddedAttachment(key, bytes.size, bytes.contentHashCode())
+            } else {
+                // Any other attachment: only size and hash, streamed, so a 40 MB scan never
+                // lands on the heap in one piece.
+                val (size, hash) = embedded.createInputStream().use(::sizeAndContentHash)
+                attachments += EmbeddedAttachment(key, size, hash)
             }
-            attachments += key to bytes
         }
 
         if (invoiceXml == null && fallbackXml != null) {
@@ -168,6 +184,37 @@ private fun extractFromPdf(file: File): Pair<ByteArray?, List<Pair<String, ByteA
         return (invoiceXml ?: fallbackXml) to attachments
     }
 }
+
+/** All embedded files of [doc] by their name-tree key, or null if the PDF has none. */
+private fun embeddedFileSpecs(doc: org.apache.pdfbox.pdmodel.PDDocument): Map<String, PDComplexFileSpecification>? {
+    val tree = PDDocumentNameDictionary(doc.documentCatalog).embeddedFiles ?: return null
+    return LinkedHashMap<String, PDComplexFileSpecification>().also { collectFileSpecs(tree, it) }
+}
+
+/** Length and `ByteArray.contentHashCode()` of a stream, computed without buffering it whole. */
+internal fun sizeAndContentHash(input: java.io.InputStream): Pair<Int, Int> {
+    val buffer = ByteArray(64 * 1024)
+    var hash = 1
+    var size = 0
+    while (true) {
+        val read = input.read(buffer)
+        if (read < 0) break
+        for (i in 0 until read) hash = 31 * hash + buffer[i]
+        size += read
+    }
+    return size to hash
+}
+
+/** Bytes of the file embedded in the PDF under [treeKey], or null if it isn't there (any more). */
+internal fun readEmbeddedFile(file: File, treeKey: String): ByteArray? =
+    Loader.loadPDF(file).use { doc ->
+        val spec = embeddedFileSpecs(doc)?.get(treeKey) ?: return null
+        (spec.embeddedFile ?: spec.embeddedFileUnicode)?.toByteArray()
+    }
+
+/** Invoice XML of [file] (embedded XML for a PDF, the file itself otherwise), as raw bytes. */
+internal fun readInvoiceXmlBytes(file: File): ByteArray? =
+    if (hasPdfHeader(file)) extractFromPdf(file).first else file.readBytes()
 
 /** Embedded files can sit in nested name-tree nodes; Mustang only looks one level deep. */
 private fun collectFileSpecs(

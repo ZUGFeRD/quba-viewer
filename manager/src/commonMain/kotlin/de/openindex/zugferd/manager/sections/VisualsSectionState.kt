@@ -236,6 +236,17 @@ class VisualsSectionState : SectionState() {
         }
     }
 
+    /**
+     * Loads every tab showing the file at [path] again, e.g. after the file was changed on
+     * disk. The cache is keyed by size and modification time, so the new content is read.
+     */
+    fun reloadFile(path: String) {
+        for (tab in documents) {
+            val file = tab.sourceFile ?: continue
+            if (file.file.absolutePath == path) startLoading(tab, file)
+        }
+    }
+
     private fun indexOfFile(file: PlatformFile): Int {
         val path = file.file.absolutePath
         return documents.indexOfFirst { it.sourceFile?.file?.absolutePath == path }

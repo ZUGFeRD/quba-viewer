@@ -101,7 +101,8 @@ private class AttachmentLink(
     val reference: String?,
     val declaredMime: String,
 ) {
-    var bytes: ByteArray? = null
+    /** Where the attachment's bytes are and what they look like; null while unassigned. */
+    var data: AttachmentData? = null
     var matchedName: String? = null
 
     /** Names this link is looking for, most specific first. */
@@ -118,18 +119,24 @@ private class AttachmentLink(
         )
 }
 
-private class EmbeddedFile(val name: String, val bytes: ByteArray) {
+private class AttachmentData(val location: AttachmentLocation, val size: Int, val contentHash: Int) {
+    val contentId: String get() = "$size-$contentHash"
+}
+
+private class EmbeddedFile(val name: String, val size: Int, val contentHash: Int) {
     var used = false
+    val data: AttachmentData get() = AttachmentData(AttachmentLocation.PdfEmbedded(name), size, contentHash)
 }
 
 /**
- * Wires every attachment of the HTML visualization to an in-memory copy.
+ * Wires every attachment of the HTML visualization to a reference into the invoice file.
  *
  * Mustang renders each attachment as a hidden `<div id=… filename=… mimeType=…>BASE64</div>`
  * plus a link calling `downloadData(id)`. That script opens a popup, which Quba blocks, so
  * a link that isn't rewired only jumps to the top of the page.
  *
  * 1. If the div carries Base64 data (attachment inside the XML), that data is the attachment.
+ *    It is decoded once here for size and hash; the link remembers its position in the XML.
  * 2. Otherwise the attachment is a file embedded in the PDF, usually referenced as
  *    `#ef=<name>` (BT-124). The referenced name often differs from the real file name
  *    (`ElektronRapport_neu-red.pdf` vs. `EN16931_Elektron_ElektronRapport.pdf`), so all links
@@ -138,12 +145,14 @@ private class EmbeddedFile(val name: String, val bytes: ByteArray) {
  * 3. A link that still has no data shows a short note instead of a dead link.
  * 4. Embedded files that no link points to get their own list in the "Anhänge" tab.
  *
- * Base64 payloads are removed from the page once rewired, which keeps the HTML small.
+ * Each link points to an [AttachmentRef] (file, position, size, hash), not to the bytes:
+ * those are read from the invoice file only when the user opens the attachment. Base64
+ * payloads are removed from the page once rewired, which keeps the HTML small.
  */
-internal fun linkAttachments(doc: Document, pdfAttachments: List<Pair<String, ByteArray>>) {
-    val embedded = pdfAttachments
-        .filterNot { (name, _) -> name.lowercase() in INVOICE_XML_NAMES }
-        .map { (name, bytes) -> EmbeddedFile(name, bytes) }
+internal fun linkAttachments(doc: Document, source: InvoiceSource) {
+    val embedded = source.attachments
+        .filterNot { it.name.lowercase() in INVOICE_XML_NAMES }
+        .map { EmbeddedFile(it.name, it.size, it.contentHash) }
 
     val linksById = HashMap<String, Element>()
     for (link in doc.select("a[onclick]")) {
@@ -152,6 +161,7 @@ internal fun linkAttachments(doc: Document, pdfAttachments: List<Pair<String, By
     }
 
     val links = ArrayList<AttachmentLink>()
+    var binaryIndex = 0 // position among the Base64 attachments, same order as in the XML
     for ((index, div) in doc.select("div[filename], div[data-filename], div[mimetype]").withIndex()) {
         val id = div.id()
         if (id.isEmpty()) continue
@@ -159,43 +169,60 @@ internal fun linkAttachments(doc: Document, pdfAttachments: List<Pair<String, By
         val reference = div.parent()?.parent()
             ?.selectFirst("a[href^='#ef=']")?.attr("href")
             ?.removePrefix("#ef=")?.trim()?.ifEmpty { null }
+        val declaredName = div.attr("filename").ifEmpty { div.attr("data-filename") }.trim()
 
         links += AttachmentLink(
             index = index,
             div = div,
             link = link,
-            declaredName = div.attr("filename").ifEmpty { div.attr("data-filename") }.trim(),
+            declaredName = declaredName,
             reference = reference,
             declaredMime = div.attr("mimetype").ifEmpty { div.attr("type") }.trim(),
-        ).also { it.bytes = decodeBase64OrNull(div.wholeText()) }
+        ).also { attachment ->
+            decodeBase64OrNull(div.wholeText())?.let { bytes ->
+                val location = AttachmentLocation.XmlBinary(binaryIndex++, declaredName.ifEmpty { null })
+                attachment.data = AttachmentData(location, bytes.size, bytes.contentHashCode())
+            }
+        }
     }
 
-    matchEmbeddedFiles(links.filter { it.bytes == null }, embedded)
+    matchEmbeddedFiles(links.filter { it.data == null }, embedded)
 
     val linkedContent = HashSet<String>()
     for (attachment in links) {
-        val bytes = attachment.bytes
-        if (bytes == null) {
+        val data = attachment.data
+        if (data == null) {
             APP_LOGGER.warn("Kein passender Anhang gefunden für '${attachment.wantedNames.joinToString(" / ")}'")
             markMissing(attachment.link)
             continue
         }
         val name = attachment.displayName
-        val key = registerAttachment(name, bytes, mimeTypeFor(name, attachment.declaredMime))
+        val key = registerAttachment(source.refTo(name, mimeTypeFor(name, attachment.declaredMime), data))
         attachment.link.attr("href", attachmentUrl(key))
         attachment.link.removeAttr("onclick")
         attachment.link.removeAttr("download")
         attachment.link.text(runBlocking { getString(Res.string.AppVisualisationAttachmentOpen) })
         attachment.div.empty()
-        linkedContent += contentId(bytes)
+        linkedContent += data.contentId
     }
 
     // Download links whose data div couldn't be identified at all.
     for (link in doc.select("a[onclick*=downloadData]")) markMissing(link)
 
-    val unlinked = embedded.filter { !it.used && contentId(it.bytes) !in linkedContent }
-    if (unlinked.isNotEmpty()) appendEmbeddedFiles(doc, unlinked)
+    val unlinked = embedded.filter { !it.used && it.data.contentId !in linkedContent }
+    if (unlinked.isNotEmpty()) appendEmbeddedFiles(doc, unlinked, source)
 }
+
+private fun InvoiceSource.refTo(name: String, mimeType: String, data: AttachmentData) = AttachmentRef(
+    name = name,
+    mimeType = mimeType,
+    filePath = filePath,
+    fileSize = fileSize,
+    fileModified = fileModified,
+    location = data.location,
+    size = data.size,
+    contentHash = data.contentHash,
+)
 
 /**
  * Assigns embedded PDF files to links without own data. Each pass only looks at links and
@@ -205,13 +232,13 @@ private fun matchEmbeddedFiles(open: List<AttachmentLink>, files: List<EmbeddedF
     if (open.isEmpty() || files.isEmpty()) return
 
     fun assign(link: AttachmentLink, file: EmbeddedFile) {
-        link.bytes = file.bytes
+        link.data = file.data
         link.matchedName = file.name
         file.used = true
     }
 
     fun free() = files.filter { !it.used }
-    fun unmatched() = open.filter { it.bytes == null }
+    fun unmatched() = open.filter { it.data == null }
 
     // 1–3: same name, same name ignoring case, one name ends with the other
     // ("Aufmass.png" ↔ "EN16931_Elektron_Aufmass.png").
@@ -278,7 +305,7 @@ private fun markMissing(link: Element) {
     )
 }
 
-private fun appendEmbeddedFiles(doc: Document, files: List<EmbeddedFile>) {
+private fun appendEmbeddedFiles(doc: Document, files: List<EmbeddedFile>, source: InvoiceSource) {
     val container = doc.getElementById("anlagen") ?: doc.body()
     val box = container.appendElement("div").attr("class", "boxtabelle boxabstandtop")
         .appendElement("div").attr("class", "boxzeile")
@@ -291,19 +318,17 @@ private fun appendEmbeddedFiles(doc: Document, files: List<EmbeddedFile>) {
     for (file in files) {
         val mimeType = mimeTypeFor(file.name, null)
         val name = withExtension(file.name, mimeType)
-        val key = registerAttachment(name, file.bytes, mimeType)
+        val key = registerAttachment(source.refTo(name, mimeType, file.data))
         val row = table.appendElement("div").attr("class", "boxzeile")
         row.appendElement("div").attr("class", "boxdaten legende").text(fileLabel)
         row.appendElement("div").attr("class", "boxdaten wert")
             .appendElement("a").attr("href", attachmentUrl(key)).text(name)
-            .parent()!!.appendText(" (${formatSize(file.bytes.size)})")
+            .parent()!!.appendText(" (${formatSize(file.size)})")
     }
 }
 
 private fun attachmentUrl(key: String): String =
     "zugferd-attachment://" + URLEncoder.encode(key, Charsets.UTF_8)
-
-private fun contentId(bytes: ByteArray): String = "${bytes.size}-${bytes.contentHashCode()}"
 
 private fun formatSize(bytes: Int): String = when {
     bytes >= 1024 * 1024 -> String.format("%.1f MB", bytes / (1024.0 * 1024.0))

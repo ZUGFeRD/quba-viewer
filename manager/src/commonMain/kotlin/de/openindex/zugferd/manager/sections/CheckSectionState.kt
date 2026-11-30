@@ -232,6 +232,18 @@ class CheckSectionState : SectionState() {
         }
     }
 
+    /**
+     * Loads every tab showing the file at [path] again (XML, HTML and validation), e.g. after
+     * the file was changed on disk.
+     */
+    fun reloadFile(path: String) {
+        for (tab in tabs) {
+            if (tab.file.file.absolutePath != path) continue
+            tab.loadJob?.cancel()
+            tab.loadJob = scope.launch { loadTab(tab) }
+        }
+    }
+
     /** Exports the XML validation report for [tab]'s file to a user-chosen location. */
     suspend fun exportValidation(tab: CheckTab) {
         val xmlReport = tab.validation?.xmlReport ?: getValidationXmlReport(tab.file) ?: return

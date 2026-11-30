@@ -118,4 +118,10 @@ PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
     <string name="AppVisualisationAttachmentFile">Datei:</string>
     <string name="AppVisualisationAttachmentSaveTitle">Anhang speichern</string>
     <string name="AppVisualisationAttachmentSaveAs">Speichern unter…</string>
+    <string name="AppVisualisationAttachmentUnavailableTitle">Anhang nicht verfügbar</string>
+    <string name="AppVisualisationAttachmentChanged">Die Rechnung wurde seit dem Öffnen geändert. Lade sie neu, um ihre Anhänge zu öffnen.</string>
+    <string name="AppVisualisationAttachmentGone">Die Rechnung „%1$s“ ist nicht mehr vorhanden. Sie wurde verschoben oder gelöscht.</string>
+    <string name="AppVisualisationAttachmentReadError">Der Anhang konnte nicht aus der Rechnung gelesen werden.</string>
+    <string name="AppVisualisationAttachmentReload">Neu laden</string>
+    <string name="AppVisualisationAttachmentCancel">Abbrechen</string>
 </resources>

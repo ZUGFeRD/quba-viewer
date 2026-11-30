@@ -88,4 +88,10 @@ PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
     <string name="AppVisualisationAttachmentFile">File:</string>
     <string name="AppVisualisationAttachmentSaveTitle">Save attachment</string>
     <string name="AppVisualisationAttachmentSaveAs">Save as…</string>
+    <string name="AppVisualisationAttachmentUnavailableTitle">Attachment not available</string>
+    <string name="AppVisualisationAttachmentChanged">The invoice has been changed since it was opened. Reload it to open its attachments.</string>
+    <string name="AppVisualisationAttachmentGone">The invoice “%1$s” no longer exists. It has been moved or deleted.</string>
+    <string name="AppVisualisationAttachmentReadError">The attachment could not be read from the invoice.</string>
+    <string name="AppVisualisationAttachmentReload">Reload</string>
+    <string name="AppVisualisationAttachmentCancel">Cancel</string>
 </resources>

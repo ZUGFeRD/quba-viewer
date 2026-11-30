@@ -37,18 +37,35 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /**
+ * A file embedded into the PDF, described without its bytes. The bytes stay in the PDF on
+ * disk and are read again only when the user opens the attachment.
+ *
+ * @property name key of the file in the PDF's embedded-files name tree
+ * @property size length in bytes
+ * @property contentHash `ByteArray.contentHashCode()` of the content, to recognise the same
+ *   content in two places and to check that a re-read returns the same file
+ */
+class EmbeddedAttachment(val name: String, val size: Int, val contentHash: Int)
+
+/**
  * Everything read from an e-invoice file in one pass.
  *
  * @property isPdf whether the file is a PDF (detected from the content, not the extension)
  * @property xml the invoice XML as stored in the file (no BOM), or null if none was found
  * @property prettyXml [xml] formatted for display (unchanged if it was already indented)
  * @property attachments files embedded into the PDF (empty for plain XML files)
+ * @property filePath absolute path of the file that was read
+ * @property fileSize size of the file when it was read
+ * @property fileModified modification time of the file when it was read, in epoch milliseconds
  */
 class InvoiceSource(
     val isPdf: Boolean,
     val xml: String?,
     val prettyXml: String?,
-    val attachments: List<Pair<String, ByteArray>>,
+    val attachments: List<EmbeddedAttachment>,
+    val filePath: String,
+    val fileSize: Long,
+    val fileModified: Long,
 )
 
 /** Reads [file] once and extracts XML and attachments. Runs on the IO dispatcher. */

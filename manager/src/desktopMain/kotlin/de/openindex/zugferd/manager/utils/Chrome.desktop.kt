@@ -26,9 +26,16 @@ import de.openindex.zugferd.manager.APP_LOGGER
 import de.openindex.zugferd.manager.AppInfo
 import de.openindex.zugferd.manager.AppSection
 import de.openindex.zugferd.manager._APP_STATE
+import de.openindex.zugferd.manager.sections.CheckSectionState
 import de.openindex.zugferd.manager.sections.VisualsSectionState
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentCancel
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentChanged
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentGone
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentReadError
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentReload
 import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentSaveAs
 import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentSaveTitle
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentUnavailableTitle
 import de.openindex.zugferd.quba.generated.resources.AppVisualisationContextMenuBack
 import de.openindex.zugferd.quba.generated.resources.AppVisualisationContextMenuCopy
 import de.openindex.zugferd.quba.generated.resources.AppVisualisationContextMenuForward
@@ -155,21 +162,79 @@ private fun exportCurrentVisualizationAsPdf() {
     }
 }
 
-/** An invoice attachment kept in memory; a temp file is only written when the user opens it. */
+/**
+ * An attachment just read from its invoice file ([loadAttachment]). Lives only while it is
+ * being opened, or while its viewer window is open (for "Save as").
+ */
 class AttachmentEntry(val name: String, val bytes: ByteArray, val mimeType: String)
 
 /**
- * Attachment key → attachment. Filled by the HTML post-processing, read on CEF threads.
- * The key holds a content hash, so two invoices with an attachment of the same name never
- * open each other's file.
+ * Handles a click on a `zugferd-attachment://` link: reads the attachment from its invoice
+ * file and opens it. Runs off the CEF thread, as reading a large attachment takes a moment.
+ * If the file was changed, moved or deleted in the meantime, a message says so instead of
+ * opening the wrong content; for a changed file it offers to reload the invoice.
  */
-private val globalAttachmentData = java.util.concurrent.ConcurrentHashMap<String, AttachmentEntry>()
+private fun openAttachmentLink(key: String) {
+    Thread({
+        val ref = findAttachment(key)
+        if (ref == null) {
+            APP_LOGGER.warn("Kein Verweis zum Anhang-Schlüssel: $key")
+            showAttachmentUnavailable(Res.string.AppVisualisationAttachmentReadError, null)
+            return@Thread
+        }
+        val entry = try {
+            loadAttachment(ref)
+        } catch (e: AttachmentFileChangedException) {
+            APP_LOGGER.info("Anhang '${ref.name}' nicht geöffnet: ${e.message}")
+            showAttachmentUnavailable(Res.string.AppVisualisationAttachmentChanged, ref)
+            return@Thread
+        } catch (e: AttachmentFileGoneException) {
+            APP_LOGGER.info("Anhang '${ref.name}' nicht geöffnet: ${e.message}")
+            showAttachmentUnavailable(Res.string.AppVisualisationAttachmentGone, null, java.io.File(ref.filePath).name)
+            return@Thread
+        } catch (e: Exception) {
+            APP_LOGGER.error("Anhang '${ref.name}' konnte nicht gelesen werden.", e)
+            showAttachmentUnavailable(Res.string.AppVisualisationAttachmentReadError, null)
+            return@Thread
+        }
+        openAttachment(entry)
+    }, "quba-load-attachment").apply {
+        isDaemon = true
+        start()
+    }
+}
 
-/** Registers an attachment and returns the key to put into a `zugferd-attachment://` link. */
-fun registerAttachment(name: String, bytes: ByteArray, mimeType: String): String {
-    val key = "${Integer.toHexString(bytes.contentHashCode())}${bytes.size}-$name"
-    globalAttachmentData[key] = AttachmentEntry(name, bytes, mimeType)
-    return key
+/**
+ * Message for an attachment that can't be opened. With [reloadRef] set, the dialog offers
+ * to reload the invoice, which renders its HTML and attachment references afresh.
+ */
+private fun showAttachmentUnavailable(
+    message: org.jetbrains.compose.resources.StringResource,
+    reloadRef: AttachmentRef?,
+    vararg args: Any,
+) {
+    val title = runBlocking { getString(Res.string.AppVisualisationAttachmentUnavailableTitle) }
+    val text = runBlocking { getString(message, *args) }
+    javax.swing.SwingUtilities.invokeLater {
+        val parent = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow
+        if (reloadRef == null) {
+            javax.swing.JOptionPane.showMessageDialog(parent, text, title, javax.swing.JOptionPane.WARNING_MESSAGE)
+            return@invokeLater
+        }
+        val reload = runBlocking { getString(Res.string.AppVisualisationAttachmentReload) }
+        val cancel = runBlocking { getString(Res.string.AppVisualisationAttachmentCancel) }
+        val choice = javax.swing.JOptionPane.showOptionDialog(
+            parent, text, title, javax.swing.JOptionPane.DEFAULT_OPTION, javax.swing.JOptionPane.WARNING_MESSAGE,
+            null, arrayOf(reload, cancel), reload,
+        )
+        if (choice == 0) reloadInvoiceFile(reloadRef.filePath)
+    }
+}
+
+/** Reloads every open tab (Visualisieren and Prüfen) that shows the file at [path]. Runs on the UI thread. */
+private fun reloadInvoiceFile(path: String) {
+    (AppSection.VISUALISATION.state as? VisualsSectionState)?.reloadFile(path)
+    (AppSection.CHECK.state as? CheckSectionState)?.reloadFile(path)
 }
 
 /**
@@ -321,18 +386,13 @@ fun getCefBrowser(url: String): CefBrowser {
                         ): Boolean {
                             val url = request?.url ?: return false
 
-                            // Intercept attachment links → write temp file on-demand, open via file:// URL.
+                            // Intercept attachment links → read from the invoice file, open via temp file.
                             if (url.startsWith("zugferd-attachment://")) {
                                 try {
                                     val key = java.net.URLDecoder.decode(
                                         url.removePrefix("zugferd-attachment://").trimEnd('/'), "UTF-8"
                                     )
-                                    val entry = globalAttachmentData[key]
-                                    if (entry != null) {
-                                        openAttachment(entry)
-                                    } else {
-                                        APP_LOGGER.warn("No attachment data found for: $key")
-                                    }
+                                    openAttachmentLink(key)
                                 } catch (e: Exception) {
                                     APP_LOGGER.error("Fehler beim Öffnen des Anhangs.", e)
                                 }
