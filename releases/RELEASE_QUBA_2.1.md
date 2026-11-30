@@ -1,8 +1,8 @@
 # Quba 2.1: Was ist neu?
 
-> Stand: 21. November 2026. Veröffentlichung geplant für Anfang/Mitte Dezember 2026. Bis dahin kommt noch die neue Extended-Visualisierung aus Mustang dazu (#177).
+> Stand: 30. November 2026. Veröffentlichung geplant für Anfang/Mitte Dezember 2026. Bis dahin kommt noch die neue Extended-Visualisierung aus Mustang dazu (#177).
 
-Quba 2.1 baut auf 2.0 auf und enthält alle Änderungen und Fehlerbehebungen bis zum 21. November 2026. Die meisten betreffen die Geschwindigkeit beim Öffnen von Rechnungen, den Umgang mit Anhängen und die Sprache der Rechnungsansicht.
+Quba 2.1 baut auf 2.0 auf und enthält alle Änderungen und Fehlerbehebungen bis zum 30. November 2026. Die meisten betreffen die Geschwindigkeit beim Öffnen von Rechnungen, den Umgang mit Anhängen und die Sprache der Rechnungsansicht.
 
 ---
 
@@ -39,6 +39,15 @@ PDF, Bilder, Text und XML öffnen im Anhangsfenster von Quba. Excel, Word, OpenD
 **Alle eingebetteten Dateien sichtbar**
 Dateien, die in der PDF stecken, auf die die Rechnung aber nicht verweist, stehen im Tab „Anhänge“ unter „Weitere in der PDF eingebettete Dateien“, mit Dateigröße.
 
+**Weniger Arbeitsspeicher bei Rechnungen mit Anhängen**
+Quba lädt einen Anhang erst, wenn du ihn öffnest, und liest ihn dann direkt aus der Rechnungsdatei. Bisher hielt es alle Anhänge der zuletzt geöffneten Rechnungen im Arbeitsspeicher, bei den Beispielrechnungen knapp 8 MB, bei großen Anhängen und vielen Tabs deutlich mehr. Ein Klick auf einen Anhang dauert trotzdem nur Millisekunden.
+
+**Geänderte Rechnung wird erkannt**
+Wurde eine Rechnung nach dem Öffnen geändert, zeigt Quba beim Klick auf einen Anhang einen Hinweis mit „Neu laden“. So geht nie ein veralteter oder falscher Anhang auf. Ist die Datei inzwischen verschoben oder gelöscht, sagt Quba das ebenfalls.
+
+**Aufgeräumter Temp-Ordner**
+Vorschauen und geöffnete Anhänge legt Quba in einem eigenen Arbeitsordner ab. Schließt du das Anhangsfenster, ist die Datei gleich wieder weg, beim Beenden der ganze Ordner. Nach einem Absturz oder Stromausfall räumt Quba beim nächsten Start auf. Laufen zwei Quba-Fenster gleichzeitig, löscht keines die Dateien des anderen. Anhänge, die in Excel oder Word geöffnet sind, bleiben bis zum Beenden erhalten, damit Änderungen darin nicht verloren gehen. Ein zweiter Klick auf denselben Anhang holt sein offenes Fenster nach vorn. Reste älterer Quba-Versionen im Temp-Ordner entfernt Quba, sobald sie älter als einen Tag sind.
+
 **Trennlinie der geteilten Ansicht**
 Die Trennlinie zwischen HTML/XML und PDF hat in der Mitte einen Griff und lässt sich auf einer breiteren Fläche fassen. Beim Überfahren und Ziehen färben sich Linie und Griff in der Akzentfarbe.
 
@@ -59,9 +68,11 @@ Die Trennlinie zwischen HTML/XML und PDF hat in der Mitte einen Griff und lässt
 - Zwei Dateien mit gleichem Namen aus verschiedenen Ordnern galten als dieselbe Datei. Die zweite ließ sich in manchen Fällen nicht öffnen.
 - Enthielt eine PDF eingebettete Rechnungsdaten, aber keine XMP-Metadaten, zeigte Quba kein XML an.
 - Bei jedem Öffnen einer PDF blieb eine temporäre XML-Datei im Temp-Ordner liegen.
+- Jeder Klick auf einen Anhang legte einen neuen Ordner im Temp-Ordner an. Gelöscht wurden sie erst beim Beenden, nach einem Absturz gar nicht.
 
 ---
 
 ## Bekannte Einschränkungen
 
 - In der XML-Ansicht erfasst die Textauswahl mit der Maus nur die sichtbaren Zeilen. Für das gesamte XML gibt es den Kopier-Knopf oben rechts.
+- Nach einem Absturz bleiben Vorschauen und geöffnete Anhänge im Temp-Ordner liegen, bis Quba wieder gestartet wird.
