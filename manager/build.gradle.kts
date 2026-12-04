@@ -286,7 +286,7 @@ compose.desktop {
                 targetFormats(TargetFormat.Dmg)
             }
             if (isWindows) {
-                targetFormats(TargetFormat.Exe)
+                targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             }
 
             //includeAllModules = true
@@ -460,6 +460,7 @@ tasks {
         if (isWindows) {
             dependsOn("bundleWindowsArchive")
             dependsOn("bundleWindowsExe")
+            dependsOn("bundleWindowsMsi")
         }
     }
 
@@ -855,6 +856,41 @@ tasks {
             }
         }
 
+        register("bundleWindowsMsi") {
+            group = "OpenIndex"
+            description = "Create msi installer for Windows (per-machine installation)."
+            dependsOn("packageReleaseDistributionForCurrentOS")
+
+            doLast {
+                copy {
+                    into(rootProject.layout.buildDirectory)
+                    from(project.layout.buildDirectory.dir("compose/binaries/main-release/msi"))
+                    rename { name ->
+                        if (!name.endsWith(".msi")) {
+                            return@rename name
+                        }
+
+                        val arch = if (isArm64) "arm64" else "x64"
+                        "${project.name}-${libs.versions.application.pkg.get()}-windows-${arch}.msi"
+                    }
+                }
+
+                // Let the MSI replace per-machine Quba 1.x MSI installations.
+                // Must run before the MSI gets signed.
+                val arch = if (isArm64) "arm64" else "x64"
+                val msi = rootProject.layout.buildDirectory
+                    .file("${project.name}-${libs.versions.application.pkg.get()}-windows-${arch}.msi")
+                    .get().asFile
+                exec {
+                    commandLine(
+                        "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                        "-File", rootProject.file("share/windows/add-1x-upgrade.ps1").absolutePath,
+                        msi.absolutePath,
+                    )
+                }
+            }
+        }
+
         // Modify runtime image for Windows builds.
         whenTaskAdded {
             if (name != "createRuntimeImage") {
@@ -905,5 +941,17 @@ tasks {
                     ?.forEach { it.delete() }
             }
         }
+    }
+}
+
+// The EXE installer stays a per-user installation, while the MSI installer is meant
+// for software deployment (GPO, Intune, terminal servers) and installs per machine
+// into "Program Files". The Compose plugin registers the package tasks in afterEvaluate
+// and sets winPerUserInstall from windows.perUserInstall there, so override it afterwards.
+if (isWindows) {
+    project.afterEvaluate {
+        tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>()
+            .matching { it.targetFormat == TargetFormat.Msi }
+            .configureEach { winPerUserInstall.set(false) }
     }
 }

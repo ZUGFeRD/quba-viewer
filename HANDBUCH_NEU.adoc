@@ -56,7 +56,7 @@ Die Anwendung wird als Desktop-App für Windows, macOS und Linux bereitgestellt.
 
 | Windows
 | Windows 10 (x86_64) oder neuer
-| EXE-Installer (Per-User), ZIP-Archiv (portable)
+| EXE-Installer (Per-User), MSI-Installer (systemweit, für Softwareverteilung), ZIP-Archiv (portable)
 
 | macOS
 | macOS (Intel x86_64) und macOS (Apple Silicon arm64, M1 oder neuer)
@@ -739,6 +739,7 @@ Das hängt von Betriebssystem und Installationsart ab:
 
 * Windows:
 ** Der EXE-Installer ist als *Per-User-Installation* ausgelegt und benötigt typischerweise keine Administratorrechte.
+** Der MSI-Installer installiert *systemweit* nach `C:\Program Files\Quba` und benötigt Administratorrechte. Er ist für die Softwareverteilung gedacht (siehe „Wie verteile ich Quba zentral?“).
 ** Das ZIP-Archiv ist *portable* und kann ohne Installation (und damit ohne Adminrechte) verwendet werden.
 
 * macOS:
@@ -751,7 +752,43 @@ Das hängt von Betriebssystem und Installationsart ab:
 Terminalserver / Mehrbenutzerbetrieb:
 
 * Für Windows-Terminalserver-Szenarien ist die portable Verteilung (ZIP) häufig der pragmatischste Ansatz (zentrale Ablage + Verknüpfung), da Benutzerdaten getrennt pro Profil gespeichert werden.
-* Für vollständig paketierte, zentrale Rollouts hängt das Vorgehen von Ihrer Softwareverteilung ab. Eine MSI-Datei ist hier nicht Bestandteil dieser Distribution; Windows wird über EXE/ZIP bereitgestellt.
+* Für vollständig paketierte, zentrale Rollouts verwenden Sie den MSI-Installer (siehe nächste Frage).
+
+=== Wie verteile ich Quba zentral (MSI, Intune, PatchMyPC, GPO)?
+
+Der MSI-Installer `Quba-<Version>-windows-x64.msi` installiert Quba für alle Benutzer nach `C:\Program Files\Quba`.
+
+* Stille Installation (als Administrator oder SYSTEM):
++
+`msiexec /i Quba-<Version>-windows-x64.msi /qn /norestart`
+* Stille Deinstallation:
++
+`msiexec /x {ProductCode} /qn /norestart`
++
+Der ProductCode ändert sich mit jeder Version. Er lässt sich aus dem MSI auslesen, z. B. mit Orca oder der Erkennung Ihrer Softwareverteilung.
+
+Ablösung von Quba 1.x:
+
+* Eine *systemweit* installierte Quba-1.x-MSI-Installation (installiert mit `ALLUSERS=1` nach `C:\Program Files\Quba`) entfernt der MSI-Installer selbst, bevor er Quba 2.x installiert.
+* *Benutzerbezogene* Quba-1.x-Installationen kann der MSI-Installer nicht erreichen, weil Windows Installer nur innerhalb desselben Installationskontexts aktualisiert. Das betrifft:
+** das 1.x-MSI ohne `ALLUSERS=1` (Standard des 1.x-Pakets), auch wenn es als SYSTEM verteilt wurde,
+** den 1.x-Setup-EXE-Installer.
+* Für diese Fälle gibt es das Bereinigungsskript `share/windows/Remove-Quba1x.ps1` (Windows PowerShell 5.1). Führen Sie es vor dem MSI als SYSTEM aus, z. B. als Pre-Script in Intune oder PatchMyPC:
++
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File Remove-Quba1x.ps1 -Mode Machine`
++
+Es protokolliert alle gefundenen Quba-1.x-Installationen, entfernt die im SYSTEM-Profil und registriert sich per Active Setup. Windows führt es dann bei der nächsten Anmeldung jedes Benutzers einmal mit `-Mode User` aus. Dabei werden dessen 1.x-Installationen entfernt. Mit `-Mode User` lässt es sich auch direkt im Benutzerkontext verteilen.
++
+Das Skript endet immer mit Exit-Code 0, damit es keine Verteilung blockiert. Protokolle: `%ProgramData%\Quba\Logs\Remove-Quba1x-Machine.log` und `%TEMP%\Remove-Quba1x-User.log`. Benutzereinstellungen von Quba 1.x (`%APPDATA%\Quba`) bleiben unangetastet.
++
+Um die Bereinigung bei der Anmeldung abzuschalten, löschen Sie den Registry-Schlüssel `HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\Quba-1x-Bereinigung`.
+
+Bekannte Einschränkungen:
+
+* Quba 1.x wird *vor* der Installation von Quba 2.x vollständig entfernt. Scheitert die Installation von 2.x danach, ist Quba nicht mehr installiert; wiederholen Sie in diesem Fall die Installation.
+* EXE- und MSI-Installer derselben Version sind nicht parallel installierbar. Entfernen Sie benutzerbezogene 2.x-EXE-Installationen vor dem Rollout des MSI.
+* Einstellungen von Quba 1.x werden nicht nach Quba 2.x übernommen.
+* Der MSI-Installer ist derzeit nicht signiert.
 
 === Gibt es Befehlszeilenargumente?
 
