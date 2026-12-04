@@ -1,0 +1,206 @@
+name: Windows installers
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    env:
+      # Must match JBR_VERSION in init-jdk.sh.
+      JBR_NAME: jbrsdk_jcef-21.0.6-windows-x64-b825.69
+      # Quba 1.x installers used to test replacing old installations.
+      QUBA1X_MSI_URL: https://github.com/ZUGFeRD/quba-viewer/releases/download/v1.5.1/Quba.1.5.1.msi
+      QUBA1X_EXE_URL: https://github.com/ZUGFeRD/quba-viewer/releases/download/v1.5.1/Quba.Setup.1.5.1.exe
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache JetBrains Runtime
+        id: jbr-cache
+        uses: actions/cache@v6
+        with:
+          path: jdk/${{ env.JBR_NAME }}
+          key: ${{ env.JBR_NAME }}
+
+      - name: Download JetBrains Runtime with JCEF
+        if: steps.jbr-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path jdk | Out-Null
+          Invoke-WebRequest -Uri "https://cache-redirector.jetbrains.com/intellij-jbr/$env:JBR_NAME.tar.gz" -OutFile "jdk/$env:JBR_NAME.tar.gz"
+          tar -xzf "jdk/$env:JBR_NAME.tar.gz" -C jdk
+          Remove-Item "jdk/$env:JBR_NAME.tar.gz"
+
+      # WiX 3 is downloaded by the Compose Gradle plugin (task downloadWix).
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build EXE, MSI and ZIP
+        shell: pwsh
+        run: |
+          $jbr = (Resolve-Path "jdk/$env:JBR_NAME").Path
+          $env:JAVA_HOME = $jbr
+          # gradle.properties contains a machine specific org.gradle.java.home, override it.
+          .\gradlew.bat --no-daemon "-Dorg.gradle.java.home=$jbr" :Quba:bundle
+
+      - name: Check MSI properties
+        shell: pwsh
+        run: |
+          . ./.github/scripts/installer-test-helpers.ps1
+          $msi = Get-Msi2
+          Write-Host "Checking $msi"
+          $props = @{}
+          foreach ($r in (Get-MsiRows $msi 'SELECT Property, Value FROM Property' 2)) { $props[$r[0]] = $r[1] }
+          foreach ($k in 'ProductName', 'ProductVersion', 'ProductCode', 'UpgradeCode', 'ALLUSERS', 'SecureCustomProperties') {
+            Write-Host ('{0,-24} {1}' -f $k, $props[$k])
+          }
+          if ($props['ALLUSERS'] -ne '1') { Fail "MSI is not per-machine (ALLUSERS=$($props['ALLUSERS']))" }
+          if (($props['SecureCustomProperties'] -split ';') -notcontains 'QUBA1X_FOUND') { Fail 'QUBA1X_FOUND missing in SecureCustomProperties' }
+          $rows = Get-MsiRows $msi 'SELECT UpgradeCode, VersionMin, VersionMax, Attributes, ActionProperty FROM Upgrade' 5
+          $rows | ForEach-Object { Write-Host ('Upgrade: ' + ($_ -join ' | ')) }
+          if (-not ($rows | Where-Object { $_[0] -eq '{972DC07A-6235-5DC4-8D77-BC4559A99103}' -and $_[4] -eq 'QUBA1X_FOUND' })) { Fail 'Upgrade row for Quba 1.x missing' }
+
+      - name: Test silent per-machine MSI install and uninstall
+        shell: pwsh
+        run: |
+          . ./.github/scripts/installer-test-helpers.ps1
+          $msi = Get-Msi2
+          Msi "/i `"$msi`" /qn /norestart /l*v install.log"
+          if (-not (Test-Path "$env:ProgramFiles\Quba\Quba.exe")) { Fail 'Quba.exe not installed to Program Files' }
+          $q = Find-Quba | Where-Object { $_.Context -eq 4 }
+          if (-not $q) { Fail 'No per-machine Quba product registered' }
+          Show-State
+          Msi "/x $($q.ProductCode) /qn /norestart"
+          if (Test-Path "$env:ProgramFiles\Quba\Quba.exe") { Fail 'Quba.exe still present after uninstall' }
+          Write-Host 'PASS: silent install and uninstall'
+
+      - name: Download Quba 1.5.1 installers
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri $env:QUBA1X_MSI_URL -OutFile quba-1.5.1.msi
+          Invoke-WebRequest -Uri $env:QUBA1X_EXE_URL -OutFile quba-1.5.1-setup.exe
+
+      - name: Test A - MSI replaces per-machine Quba 1.x
+        shell: pwsh
+        run: |
+          . ./.github/scripts/installer-test-helpers.ps1
+          Step 'Install 1.5.1 MSI per machine (ALLUSERS=1)'
+          Msi '/i quba-1.5.1.msi ALLUSERS=1 /qn /norestart /l*v a-1x.log'
+          Show-State
+          if (-not (Find-Quba | Where-Object { $_.ProductCode -eq $Quba1xCode -and $_.Context -eq 4 })) { Fail '1.5.1 is not installed per machine' }
+
+          Step 'Install 2.x MSI'
+          Msi "/i `"$(Get-Msi2)`" /qn /norestart /l*v a-2x.log"
+          Show-State
+          $q = Find-Quba
+          if ($q | Where-Object { $_.ProductCode -eq $Quba1xCode }) { Fail '1.5.1 is still registered' }
+          if (-not ($q | Where-Object { $_.Version -like '2.*' -and $_.Context -eq 4 })) { Fail '2.x is not installed per machine' }
+          if (Test-Path "$env:ProgramFiles\Quba\resources\app.asar") { Fail '1.x files left in Program Files\Quba' }
+          Write-Host 'PASS A: per-machine 1.5.1 replaced by 2.x'
+
+          Msi "/x $(($q | Where-Object { $_.Version -like '2.*' }).ProductCode) /qn /norestart"
+
+      - name: Test B - MSI leaves per-user Quba 1.x alone
+        shell: pwsh
+        run: |
+          . ./.github/scripts/installer-test-helpers.ps1
+          Step 'Install 1.5.1 MSI with package defaults (per user)'
+          Msi '/i quba-1.5.1.msi /qn /norestart /l*v b-1x.log'
+          if (-not (Find-Quba | Where-Object { $_.ProductCode -eq $Quba1xCode -and $_.Context -ne 4 })) { Fail '1.5.1 is not installed per user' }
+
+          Step 'Install 2.x MSI'
+          Msi "/i `"$(Get-Msi2)`" /qn /norestart /l*v b-2x.log"
+          Show-State
+          $q = Find-Quba
+          if (-not ($q | Where-Object { $_.ProductCode -eq $Quba1xCode -and $_.Context -ne 4 })) { Fail 'per-user 1.5.1 was removed unexpectedly' }
+          if (-not ($q | Where-Object { $_.Version -like '2.*' -and $_.Context -eq 4 })) { Fail '2.x is not installed' }
+          Write-Host 'PASS B: per-user 1.5.1 untouched, 2.x installed per machine'
+
+          Msi "/x $(($q | Where-Object { $_.Version -like '2.*' }).ProductCode) /qn /norestart"
+          Msi "/x $Quba1xCode /qn /norestart"
+
+      - name: Test C - cleanup script, user mode
+        shell: pwsh
+        run: |
+          . ./.github/scripts/installer-test-helpers.ps1
+          $script = (Resolve-Path share/windows/Remove-Quba1x.ps1).Path
+
+          Step 'C1: per-user 1.5.1 MSI'
+          Msi '/i quba-1.5.1.msi /qn /norestart /l*v c-1x.log'
+          if (-not (Find-Quba | Where-Object { $_.ProductCode -eq $Quba1xCode -and $_.Context -ne 4 })) { Fail '1.5.1 is not installed per user' }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -Mode User
+          if ($LASTEXITCODE -ne 0) { Fail "script exited with $LASTEXITCODE" }
+          Show-State
+          if (Find-Quba | Where-Object { $_.ProductCode -eq $Quba1xCode }) { Fail 'per-user 1.5.1 MSI still registered' }
+          Write-Host 'PASS C1'
+
+          Step 'C2: 1.5.1 setup EXE (per user)'
+          $p = Start-Process -FilePath (Resolve-Path quba-1.5.1-setup.exe).Path -ArgumentList '/S /currentuser' -Wait -PassThru
+          Write-Host "setup exit code $($p.ExitCode)"
+          $key = "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$NsisKey"
+          if (-not (Test-Path $key)) {
+            Get-ChildItem HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall | ForEach-Object { Write-Host "   $($_.PSChildName)" }
+            Fail "setup EXE uninstall key $NsisKey not found"
+          }
+          $entry = Get-ItemProperty $key
+          $entry | Select-Object DisplayName, DisplayVersion, QuietUninstallString | Format-List | Out-String | Write-Host
+          $installDir = Split-Path ([regex]::Match($entry.QuietUninstallString, '^"([^"]+)"').Groups[1].Value) -Parent
+          if (-not (Test-Path (Join-Path $installDir 'Quba.exe'))) { Fail "Quba.exe not found in $installDir" }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -Mode User
+          if ($LASTEXITCODE -ne 0) { Fail "script exited with $LASTEXITCODE" }
+          if (Test-Path $key) { Fail 'setup EXE installation still registered' }
+          if (Test-Path (Join-Path $installDir 'Quba.exe')) { Fail "setup EXE files left in $installDir" }
+          Write-Host 'PASS C2'
+
+          Copy-Item "$env:TEMP\Remove-Quba1x-User.log" c-script-user.log
+          Get-Content c-script-user.log
+
+      - name: Test D - cleanup script, machine mode as SYSTEM
+        shell: pwsh
+        run: |
+          . ./.github/scripts/installer-test-helpers.ps1
+          $msi1 = (Resolve-Path quba-1.5.1.msi).Path
+          $install = Join-Path $env:RUNNER_TEMP 'install-1x-as-system.ps1'
+          "Start-Process msiexec.exe -Wait -ArgumentList '/i `"$msi1`" /qn /norestart /l*v `"$env:GITHUB_WORKSPACE\d-1x.log`"'" | Set-Content $install
+
+          Step 'Install 1.5.1 MSI as SYSTEM without ALLUSERS=1'
+          Invoke-AsSystem $install | Out-Null
+          Show-State
+          if ((Find-QubaSystemProfile).Count -ne 1) { Fail '1.5.1 is not installed in the SYSTEM profile' }
+
+          Step 'Run cleanup script in machine mode as SYSTEM'
+          $result = Invoke-AsSystem (Resolve-Path share/windows/Remove-Quba1x.ps1).Path '-Mode Machine'
+          if ($result -ne 0) { Fail "script exited with $result" }
+          Show-State
+          Copy-Item "$env:ProgramData\Quba\Logs\Remove-Quba1x-Machine.log" d-script-machine.log
+          Get-Content d-script-machine.log
+          if (Select-String -Path d-script-machine.log -Pattern 'Found Quba\s+MSI') { Fail 'inventory contains an empty entry' }
+          if ((Find-QubaSystemProfile).Count -ne 0) { Fail '1.5.1 in the SYSTEM profile still registered' }
+          if (-not (Test-Path "$env:ProgramData\Quba\Remove-Quba1x.ps1")) { Fail 'script copy missing in ProgramData' }
+          $stub = (Get-ItemProperty $ActiveSetupKey -ErrorAction SilentlyContinue).StubPath
+          Write-Host "Active Setup StubPath: $stub"
+          if ($stub -notlike '*Remove-Quba1x.ps1*-Mode User*') { Fail 'Active Setup not registered' }
+          Write-Host 'PASS D'
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: quba-windows-x64
+          path: |
+            build/*.msi
+            build/*.exe
+            build/*.zip
+          if-no-files-found: error
+
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-test-logs
+          path: '*.log'

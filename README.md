@@ -155,6 +155,9 @@ The application requires the [Jetbrains JDK (bundled with JCEF)](https://github.
    ```
    
    Generated files are written into the `build` folder.
+   On Windows, `bundle` creates the EXE installer (per-user), the MSI installer (per-machine, for software deployment) and a ZIP archive.
+   After packaging, `share/windows/add-1x-upgrade.ps1` adds an Upgrade table row to the MSI, so that it replaces per-machine Quba 1.x MSI installations (requires Windows PowerShell).
+   Per-user Quba 1.x installations can be removed with `share/windows/Remove-Quba1x.ps1` (see the manual).
 
 
 ### Translations
