@@ -17,6 +17,8 @@
 package de.openindex.zugferd.manager.utils
 
 import de.openindex.zugferd.manager.APP_LOGGER
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationHtmlUnavailable
+import de.openindex.zugferd.quba.generated.resources.Res
 import io.github.vinceglb.filekit.core.PlatformFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -253,7 +255,11 @@ private fun isAlreadyIndented(xml: String): Boolean {
     return newlines >= 5 && indented >= 3
 }
 
-private fun generateFallbackHtml(xml: String): String {
+private suspend fun generateFallbackHtml(xml: String): String {
+    val warning = getString(Res.string.AppVisualisationHtmlUnavailable)
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
     val escaped = xml
         .replace("&", "&amp;")
         .replace("<", "&lt;")
@@ -264,7 +270,7 @@ body{font-family:monospace;padding:20px;background:#1e1e1e;color:#d4d4d4}
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px;line-height:1.5}
 .warn{background:#b45309;color:#fff;padding:10px 16px;border-radius:6px;margin-bottom:16px;font-family:sans-serif;font-size:13px}
 </style></head><body>
-<div class="warn">&#9888; HTML-Visualisierung nicht verfügbar – XML-Quellcode wird angezeigt.</div>
+<div class="warn">&#9888; $warning</div>
 <pre>$escaped</pre>
 </body></html>"""
 }
