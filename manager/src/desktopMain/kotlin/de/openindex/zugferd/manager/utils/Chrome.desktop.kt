@@ -21,8 +21,22 @@ import de.openindex.zugferd.manager.APP_LOGGER
 import de.openindex.zugferd.manager.AppInfo
 import de.openindex.zugferd.manager.AppSection
 import de.openindex.zugferd.manager._APP_STATE
+import de.openindex.zugferd.manager.sections.CheckSectionState
 import de.openindex.zugferd.manager.sections.VisualsSectionState
-import de.openindex.zugferd.quba.generated.resources.AppSaveAs
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentCancel
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentChanged
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentGone
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentReadError
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentReload
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentSaveAs
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentSaveTitle
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentUnavailableTitle
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationContextMenuBack
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationContextMenuCopy
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationContextMenuForward
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationContextMenuPrint
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationContextMenuSelectAll
+import de.openindex.zugferd.quba.generated.resources.AppVisualisationContextMenuViewSource
 import de.openindex.zugferd.quba.generated.resources.AppVisualisationExportPdfContextMenu
 import de.openindex.zugferd.quba.generated.resources.Res
 import io.github.vinceglb.filekit.core.FileKit
@@ -93,6 +107,29 @@ private const val EXPORT_VISUALIZATION_PDF_COMMAND_ID = CefMenuModel.MenuId.MENU
 private fun exportVisualizationPdfMenuLabel(): String =
     runBlocking { getString(Res.string.AppVisualisationExportPdfContextMenu) }
 
+/** Chromium's own context menu entries and the app texts that replace their labels. */
+private val CHROMIUM_MENU_LABELS = mapOf(
+    CefMenuModel.MenuId.MENU_ID_BACK to Res.string.AppVisualisationContextMenuBack,
+    CefMenuModel.MenuId.MENU_ID_FORWARD to Res.string.AppVisualisationContextMenuForward,
+    CefMenuModel.MenuId.MENU_ID_PRINT to Res.string.AppVisualisationContextMenuPrint,
+    CefMenuModel.MenuId.MENU_ID_VIEW_SOURCE to Res.string.AppVisualisationContextMenuViewSource,
+    CefMenuModel.MenuId.MENU_ID_COPY to Res.string.AppVisualisationContextMenuCopy,
+    CefMenuModel.MenuId.MENU_ID_SELECT_ALL to Res.string.AppVisualisationContextMenuSelectAll,
+)
+
+/**
+ * CEF takes its language once at startup (`settings.locale`), so Chromium's own menu entries
+ * would stay in that language after a language switch. Label them with the app's texts, which
+ * follow the current language.
+ */
+private fun relabelChromiumMenuItems(model: CefMenuModel) {
+    for ((commandId, label) in CHROMIUM_MENU_LABELS) {
+        if (model.getIndexOf(commandId) >= 0) {
+            model.setLabel(commandId, runBlocking { getString(label) })
+        }
+    }
+}
+
 /**
  * Renders the invoice XML of the currently active Visualisieren tab via Mustang's own
  * PDF template (all sections combined, no tab bar — see [exportVisualizationAsPdf]),
@@ -120,8 +157,266 @@ private fun exportCurrentVisualizationAsPdf() {
     }
 }
 
-/** Maps attachment filename → (bytes, mimeType) in memory. Populated by postProcessHtmlForAttachments(). */
-val globalAttachmentData = mutableMapOf<String, Pair<ByteArray, String>>()
+/**
+ * An attachment just read from its invoice file ([loadAttachment]). Lives only while it is
+ * being opened, or while its viewer window is open (for "Save as").
+ */
+class AttachmentEntry(val name: String, val bytes: ByteArray, val mimeType: String)
+
+/**
+ * Handles a click on a `zugferd-attachment://` link: reads the attachment from its invoice
+ * file and opens it. Runs off the CEF thread, as reading a large attachment takes a moment.
+ * If the file was changed, moved or deleted in the meantime, a message says so instead of
+ * opening the wrong content; for a changed file it offers to reload the invoice.
+ */
+private fun openAttachmentLink(key: String) {
+    Thread({
+        val ref = findAttachment(key)
+        if (ref == null) {
+            APP_LOGGER.warn("Kein Verweis zum Anhang-Schlüssel: $key")
+            showAttachmentUnavailable(Res.string.AppVisualisationAttachmentReadError, null)
+            return@Thread
+        }
+        val entry = try {
+            loadAttachment(ref)
+        } catch (e: AttachmentFileChangedException) {
+            APP_LOGGER.info("Anhang '${ref.name}' nicht geöffnet: ${e.message}")
+            showAttachmentUnavailable(Res.string.AppVisualisationAttachmentChanged, ref)
+            return@Thread
+        } catch (e: AttachmentFileGoneException) {
+            APP_LOGGER.info("Anhang '${ref.name}' nicht geöffnet: ${e.message}")
+            showAttachmentUnavailable(Res.string.AppVisualisationAttachmentGone, null, java.io.File(ref.filePath).name)
+            return@Thread
+        } catch (e: Exception) {
+            APP_LOGGER.error("Anhang '${ref.name}' konnte nicht gelesen werden.", e)
+            showAttachmentUnavailable(Res.string.AppVisualisationAttachmentReadError, null)
+            return@Thread
+        }
+        openAttachment(key, entry)
+    }, "quba-load-attachment").apply {
+        isDaemon = true
+        start()
+    }
+}
+
+/**
+ * Message for an attachment that can't be opened. With [reloadRef] set, the dialog offers
+ * to reload the invoice, which renders its HTML and attachment references afresh.
+ */
+private fun showAttachmentUnavailable(
+    message: org.jetbrains.compose.resources.StringResource,
+    reloadRef: AttachmentRef?,
+    vararg args: Any,
+) {
+    val title = runBlocking { getString(Res.string.AppVisualisationAttachmentUnavailableTitle) }
+    val text = runBlocking { getString(message, *args) }
+    javax.swing.SwingUtilities.invokeLater {
+        val parent = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow
+        if (reloadRef == null) {
+            javax.swing.JOptionPane.showMessageDialog(parent, text, title, javax.swing.JOptionPane.WARNING_MESSAGE)
+            return@invokeLater
+        }
+        val reload = runBlocking { getString(Res.string.AppVisualisationAttachmentReload) }
+        val cancel = runBlocking { getString(Res.string.AppVisualisationAttachmentCancel) }
+        val choice = javax.swing.JOptionPane.showOptionDialog(
+            parent, text, title, javax.swing.JOptionPane.DEFAULT_OPTION, javax.swing.JOptionPane.WARNING_MESSAGE,
+            null, arrayOf(reload, cancel), reload,
+        )
+        if (choice == 0) reloadInvoiceFile(reloadRef.filePath)
+    }
+}
+
+/** Reloads every open tab (Visualisieren and Prüfen) that shows the file at [path]. Runs on the UI thread. */
+private fun reloadInvoiceFile(path: String) {
+    (AppSection.VISUALISATION.state as? VisualsSectionState)?.reloadFile(path)
+    (AppSection.CHECK.state as? CheckSectionState)?.reloadFile(path)
+}
+
+/**
+ * Formats the embedded Chromium shows in Quba's viewer window. Only passive formats: no HTML,
+ * SVG or anything else that can carry script (GitHub issue #201).
+ */
+private val VIEWER_EXTENSIONS = setOf("pdf", "png", "jpg", "jpeg", "gif", "bmp", "webp", "txt", "xml")
+
+/**
+ * Document formats handed to the program the operating system associates with them. Anything
+ * not listed here (executables, scripts, shortcuts, HTML, archives, …) is only offered for
+ * saving, so clicking an attachment can never start a program.
+ */
+private val SYSTEM_APP_EXTENSIONS = setOf(
+    "csv", "xlsx", "xls", "ods", "docx", "doc", "odt", "pptx", "odp", "rtf", "tif", "tiff",
+)
+
+private val INVALID_FILE_NAME_CHARS = Regex("""[\\/:*?"<>|\p{Cntrl}]""")
+
+/**
+ * Opens an attachment. PDF, images, text and XML appear in Quba's own viewer window.
+ * Office documents and CSV open in the program the operating system associates with the
+ * file type. Everything else, and anything without such a program, gets a save dialog, so
+ * the file is always reachable but never executed. Runs off the CEF thread; the temp file
+ * is only written on click. [key] is the attachment's key, so a second click on the same
+ * attachment reuses its temp file (and its viewer window).
+ */
+fun openAttachment(key: String, entry: AttachmentEntry) {
+    Thread({
+        try {
+            when (attachmentOpenMode(entry)) {
+                AttachmentOpenMode.VIEWER ->
+                    openAttachmentInWindow(key, acquireAttachmentTempFile(key, entry, forViewer = true), entry)
+                AttachmentOpenMode.SYSTEM_APP ->
+                    openWithSystemApp(acquireAttachmentTempFile(key, entry, forViewer = false).file, entry)
+                AttachmentOpenMode.SAVE_ONLY -> {
+                    APP_LOGGER.info("Anhang '${entry.name}' wird nicht geöffnet, nur zum Speichern angeboten.")
+                    javax.swing.SwingUtilities.invokeLater { saveAttachmentAs(entry, null) }
+                }
+            }
+        } catch (e: Exception) {
+            APP_LOGGER.error("Anhang '${entry.name}' konnte nicht geöffnet werden.", e)
+            javax.swing.SwingUtilities.invokeLater { saveAttachmentAs(entry, null) }
+        }
+    }, "quba-open-attachment").apply {
+        isDaemon = true
+        start()
+    }
+}
+
+internal enum class AttachmentOpenMode { VIEWER, SYSTEM_APP, SAVE_ONLY }
+
+/**
+ * Decided by the extension of the file actually written, as that's what the viewer and the
+ * operating system go by, not by the declared MIME type.
+ */
+internal fun attachmentOpenMode(entry: AttachmentEntry): AttachmentOpenMode =
+    when (extensionOf(attachmentFileName(entry))) {
+        in VIEWER_EXTENSIONS -> AttachmentOpenMode.VIEWER
+        in SYSTEM_APP_EXTENSIONS -> AttachmentOpenMode.SYSTEM_APP
+        else -> AttachmentOpenMode.SAVE_ONLY
+    }
+
+private fun attachmentFileName(entry: AttachmentEntry): String =
+    safeFileName(withExtension(entry.name, entry.mimeType))
+
+/**
+ * Temp file of an opened attachment. [users] counts the viewer windows showing it; files
+ * handed to another program have none, as Quba can't tell when that program is done.
+ */
+private class AttachmentTempFile(val file: java.io.File) {
+    var users = 0
+}
+
+/** Temp file per attachment key. Guarded by itself. */
+private val attachmentTempFiles = HashMap<String, AttachmentTempFile>()
+private var attachmentTempDirCount = 0
+
+/**
+ * The temp file for the attachment [key], written under the attachment's own name (plus a
+ * fitting extension) into the session's temp folder. The viewer window title and external
+ * programs then show the real file name, and the operating system can pick the right program
+ * by extension.
+ *
+ * Clicking the same attachment again reuses its file instead of writing a new copy each
+ * time, as long as the file still holds exactly the attachment. If it was changed outside
+ * Quba (edited and saved in Excel, say), that file stays untouched and a fresh copy is
+ * written next to it. With [forViewer] the file counts one more user, to be handed back with
+ * [releaseAttachmentTempFile] when its window closes.
+ */
+private fun acquireAttachmentTempFile(key: String, entry: AttachmentEntry, forViewer: Boolean): AttachmentTempFile =
+    synchronized(attachmentTempFiles) {
+        val current = attachmentTempFiles[key]
+        val record = when {
+            current != null && current.file.isFile && current.file.holds(entry.bytes) -> current
+            current != null && !current.file.exists() -> current.also {
+                it.file.parentFile.mkdirs()
+                writeFileCompletely(it.file, entry.bytes)
+            }
+            else -> {
+                val dir = java.io.File(SESSION_TEMP.subDir("attachments"), (++attachmentTempDirCount).toString())
+                dir.mkdirs()
+                AttachmentTempFile(java.io.File(dir, attachmentFileName(entry))).also {
+                    writeFileCompletely(it.file, entry.bytes)
+                    attachmentTempFiles[key] = it
+                }
+            }
+        }
+        if (forViewer) record.users++
+        record
+    }
+
+/** Whether this file has exactly the content [bytes]. */
+private fun java.io.File.holds(bytes: ByteArray): Boolean =
+    try {
+        length() == bytes.size.toLong() &&
+            inputStream().use(::sizeAndContentHash) == (bytes.size to bytes.contentHashCode())
+    } catch (e: java.io.IOException) {
+        false
+    }
+
+/**
+ * Hands back a viewer window's use of [record]. Once no window shows it any more, the file is
+ * deleted. Chromium may still hold it for a moment after its window closed, so a failed
+ * attempt is repeated a few times; what is left after that goes with the session folder.
+ */
+private fun releaseAttachmentTempFile(key: String, record: AttachmentTempFile) {
+    synchronized(attachmentTempFiles) {
+        record.users--
+        if (record.users > 0) return
+        if (deleteAttachmentTempFile(key, record)) return
+    }
+    Thread({
+        for (delayMs in longArrayOf(500, 1_000, 2_000, 4_000, 8_000)) {
+            Thread.sleep(delayMs)
+            synchronized(attachmentTempFiles) {
+                if (record.users > 0 || deleteAttachmentTempFile(key, record)) return@Thread
+            }
+        }
+        APP_LOGGER.debug("Anhang-Temp-Datei bleibt bis zum Beenden: ${record.file}")
+    }, "quba-delete-attachment").apply {
+        isDaemon = true
+        start()
+    }
+}
+
+/** Deletes the unused file of [record] and its folder. Caller holds the lock. */
+private fun deleteAttachmentTempFile(key: String, record: AttachmentTempFile): Boolean {
+    if (record.file.exists() && !record.file.delete()) return false
+    record.file.parentFile?.delete()
+    if (attachmentTempFiles[key] === record) attachmentTempFiles.remove(key)
+    return true
+}
+
+private fun safeFileName(name: String): String {
+    val cleaned = name.replace(INVALID_FILE_NAME_CHARS, "_").trim().trim('.').ifEmpty { "Anhang" }
+    if (cleaned.length <= 150) return cleaned
+    val ext = extensionOf(cleaned)
+    return if (ext != null) cleaned.substringBeforeLast('.').take(140) + "." + ext else cleaned.take(150)
+}
+
+private fun openWithSystemApp(file: java.io.File, entry: AttachmentEntry) {
+    val desktop = if (java.awt.Desktop.isDesktopSupported()) java.awt.Desktop.getDesktop() else null
+    if (desktop != null && desktop.isSupported(java.awt.Desktop.Action.OPEN)) {
+        try {
+            desktop.open(file)
+            return
+        } catch (e: Exception) {
+            APP_LOGGER.warn("Kein Programm zum Öffnen von '${entry.name}' gefunden: ${e.message}")
+        }
+    }
+    javax.swing.SwingUtilities.invokeLater { saveAttachmentAs(entry, null) }
+}
+
+/** Save dialog for an attachment; also used by the viewer window's save actions. */
+private fun saveAttachmentAs(entry: AttachmentEntry, parent: java.awt.Component?, suggestedName: String? = null) {
+    val chooser = javax.swing.JFileChooser()
+    chooser.dialogTitle = runBlocking { getString(Res.string.AppVisualisationAttachmentSaveTitle) }
+    chooser.selectedFile = java.io.File(suggestedName ?: attachmentFileName(entry))
+    if (chooser.showSaveDialog(parent) == javax.swing.JFileChooser.APPROVE_OPTION) {
+        try {
+            chooser.selectedFile.writeBytes(entry.bytes)
+        } catch (e: Exception) {
+            APP_LOGGER.error("Anhang konnte nicht gespeichert werden.", e)
+        }
+    }
+}
 
 
 /**
@@ -162,24 +457,13 @@ fun getCefBrowser(url: String): CefBrowser {
                         ): Boolean {
                             val url = request?.url ?: return false
 
-                            // Intercept attachment links → write temp file on-demand, open via file:// URL.
+                            // Intercept attachment links → read from the invoice file, open via temp file.
                             if (url.startsWith("zugferd-attachment://")) {
                                 try {
-                                    val filename = java.net.URLDecoder.decode(
-                                        url.removePrefix("zugferd-attachment://"), "UTF-8"
+                                    val key = java.net.URLDecoder.decode(
+                                        url.removePrefix("zugferd-attachment://").trimEnd('/'), "UTF-8"
                                     )
-                                    val entry = globalAttachmentData[filename]
-                                    if (entry != null) {
-                                        val (bytes, _) = entry
-                                        // Create temp file only when user actually clicks — not upfront.
-                                        val safePrefix = filename.replace("[^a-zA-Z0-9._-]".toRegex(), "_")
-                                        val tempFile = java.io.File.createTempFile("zugferd_att_", "_$safePrefix")
-                                        tempFile.deleteOnExit()
-                                        tempFile.writeBytes(bytes)
-                                        openAttachmentInWindow(tempFile.toURI().toString(), filename)
-                                    } else {
-                                        APP_LOGGER.warn("No attachment data found for: $filename")
-                                    }
+                                    openAttachmentLink(key)
                                 } catch (e: Exception) {
                                     APP_LOGGER.error("Fehler beim Öffnen des Anhangs.", e)
                                 }
@@ -243,8 +527,8 @@ fun getCefBrowser(url: String): CefBrowser {
                     })
                 }
                 .also { client ->
-                    // Add a custom "Export visualization as PDF" entry next to "Print..."
-                    // in the default Chromium context menu (Visualisieren section only).
+                    // Label Chromium's own entries in the current app language, and add a custom
+                    // "Export visualization as PDF" entry next to "Print..." (Visualisieren only).
                     client.addContextMenuHandler(object : CefContextMenuHandlerAdapter() {
                         override fun onBeforeContextMenu(
                             browser: CefBrowser?,
@@ -253,6 +537,7 @@ fun getCefBrowser(url: String): CefBrowser {
                             model: CefMenuModel?,
                         ) {
                             if (model == null) return
+                            relabelChromiumMenuItems(model)
                             if (_APP_STATE.sectionSync != AppSection.VISUALISATION) return
 
                             val printIndex = model.getIndexOf(CefMenuModel.MenuId.MENU_ID_PRINT)
@@ -410,10 +695,10 @@ suspend fun installWebView(gpuEnabled: Boolean = true) {
         // Disable DRM / Widevine
         // https://magpcss.org/ceforum/viewtopic.php?f=6&t=19093
         appArgs.add("--disable-component-update")
-        
-        // Allow local file access and disable web security to support data URLs and local resources
-        appArgs.add("--allow-file-access-from-files")
-        appArgs.add("--disable-web-security")
+
+        // Never add --allow-file-access-from-files or --disable-web-security here: invoice
+        // content (Mustang HTML, attachments) runs as file:// pages, and with those flags its
+        // scripts could read any local file and send it anywhere (GitHub issue #201).
 
         // Disable Hardware Acceleration
         if (!gpuEnabled) {
@@ -474,8 +759,33 @@ private fun enableVerboseLogging() {
     System.setProperty("jcef.log.trace_thread", "true")
 }
 
-private fun openAttachmentInWindow(url: String, title: String) {
+/** Open viewer windows by attachment key. Touched on the UI thread only. */
+private val attachmentWindows = HashMap<String, javax.swing.JFrame>()
+
+/**
+ * Shows the attachment in Quba's viewer window, or brings its window to the front if it is
+ * already open. Closing the window hands back its use of [tempFile], which deletes the file
+ * once no window shows it.
+ */
+private fun openAttachmentInWindow(key: String, tempFile: AttachmentTempFile, entry: AttachmentEntry) {
+    val title = entry.name
+    val url = tempFile.file.toURI().toString()
     javax.swing.SwingUtilities.invokeLater {
+        attachmentWindows[key]?.let { open ->
+            releaseAttachmentTempFile(key, tempFile)
+            open.extendedState = open.extendedState and java.awt.Frame.ICONIFIED.inv()
+            open.toFront()
+            open.requestFocus()
+            return@invokeLater
+        }
+        // Hands the window's use of the temp file back exactly once, whichever way it ends.
+        var handedBack = false
+        fun handBack() {
+            if (handedBack) return
+            handedBack = true
+            releaseAttachmentTempFile(key, tempFile)
+        }
+        var createdFrame: javax.swing.JFrame? = null
         try {
             // Use a dedicated CefClient per popup — sharing CEF_CLIENT with the main browser
             // causes the second browser to render blank.
@@ -489,30 +799,26 @@ private fun openAttachmentInWindow(url: String, title: String) {
                     suggestedName: String?,
                     callback: org.cef.callback.CefBeforeDownloadCallback?,
                 ) {
-                    val entry = globalAttachmentData[title]
-                    if (entry != null) {
-                        val (bytes, _) = entry
-                        javax.swing.SwingUtilities.invokeLater {
-                            val chooser = javax.swing.JFileChooser()
-                            chooser.selectedFile = java.io.File(suggestedName ?: title)
-                            if (chooser.showSaveDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) {
-                                try {
-                                    chooser.selectedFile.writeBytes(bytes)
-                                } catch (e: Exception) {
-                                    APP_LOGGER.error("Anhang konnte nicht gespeichert werden.", e)
-                                }
-                            }
-                        }
-                    } else {
-                        callback?.Continue(suggestedName ?: title, true)
-                    }
+                    javax.swing.SwingUtilities.invokeLater { saveAttachmentAs(entry, null, suggestedName) }
                 }
             })
 
             val popupBrowser = popupClient.createBrowser(url, org.cef.browser.CefRendering.DEFAULT, false)
 
-            val frame = javax.swing.JFrame(title)
+            val frame = javax.swing.JFrame(title).also { createdFrame = it }
             frame.defaultCloseOperation = javax.swing.JFrame.DISPOSE_ON_CLOSE
+
+            // Clean up the popup client and the temp file when the window is closed.
+            attachmentWindows[key] = frame
+            frame.addWindowListener(object : java.awt.event.WindowAdapter() {
+                override fun windowClosed(e: java.awt.event.WindowEvent?) {
+                    popupBrowser.close(true)
+                    popupClient.dispose()
+                    attachmentWindows.remove(key, frame)
+                    handBack()
+                }
+            })
+
             frame.setSize(900, 700)
             frame.setLocationRelativeTo(null)
             // Reuse the icon from the main Compose window (has the full SVG rendered).
@@ -527,28 +833,13 @@ private fun openAttachmentInWindow(url: String, title: String) {
             // For non-PDF attachments (e.g. images), Chrome shows no download button.
             // Add a minimal toolbar with a save button only in that case.
             // Check both MIME type and file extension, as the MIME type from the HTML may be unreliable.
-            val mimeType = globalAttachmentData[title]?.second ?: ""
-            val isPdf = mimeType.equals("application/pdf", ignoreCase = true)
-                || title.endsWith(".pdf", ignoreCase = true)
+            val isPdf = entry.mimeType.equals("application/pdf", ignoreCase = true)
+                || extensionOf(title) == "pdf"
             if (!isPdf) {
                 val toolbar = javax.swing.JToolBar()
                 toolbar.isFloatable = false
-                val saveButton = javax.swing.JButton(getStringBlocking(Res.string.AppSaveAs).title())
-                saveButton.addActionListener {
-                    val entry = globalAttachmentData[title]
-                    if (entry != null) {
-                        val (bytes, _) = entry
-                        val chooser = javax.swing.JFileChooser()
-                        chooser.selectedFile = java.io.File(title)
-                        if (chooser.showSaveDialog(frame) == javax.swing.JFileChooser.APPROVE_OPTION) {
-                            try {
-                                chooser.selectedFile.writeBytes(bytes)
-                            } catch (e: Exception) {
-                                APP_LOGGER.error("Anhang konnte nicht gespeichert werden.", e)
-                            }
-                        }
-                    }
-                }
+                val saveButton = javax.swing.JButton(runBlocking { getString(Res.string.AppVisualisationAttachmentSaveAs) })
+                saveButton.addActionListener { saveAttachmentAs(entry, frame) }
                 toolbar.add(saveButton)
                 frame.contentPane.add(toolbar, java.awt.BorderLayout.NORTH)
             }
@@ -558,16 +849,13 @@ private fun openAttachmentInWindow(url: String, title: String) {
             // Show the frame first so the native window exists before CEF tries to render into it.
             frame.isVisible = true
             frame.contentPane.validate()
-
-            // Clean up the popup client when the window is closed.
-            frame.addWindowListener(object : java.awt.event.WindowAdapter() {
-                override fun windowClosed(e: java.awt.event.WindowEvent?) {
-                    popupBrowser.close(true)
-                    popupClient.dispose()
-                }
-            })
         } catch (e: Exception) {
             APP_LOGGER.error("Anhang-Fenster konnte nicht geöffnet werden.", e)
+            createdFrame?.let {
+                attachmentWindows.remove(key, it)
+                it.dispose()
+            }
+            handBack()
         }
     }
 }
