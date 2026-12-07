@@ -1,4 +1,4 @@
-# Mustang Quba 2.0.0
+# Mustang Quba 2.1.0
 Based on OpenIndex ZUGFeRD-Manager.
 
 <img src="./share/icons/logo_small.svg" align="right" height="125" alt="OpenIndex Quba">
@@ -81,6 +81,9 @@ The application is written in [Kotlin / JVM](https://kotlinlang.org/) using [Com
 <summary>2.1.0 xx.xx.xxxx</summary> 
 - #12 #192 #173
 - #172 visualization now follows the selected application language (also for the PDF export)
+- #192 be able to open from command line
+- #174 MSI installer
+
 
 </details>
 
@@ -155,7 +158,10 @@ The application requires the [Jetbrains JDK (bundled with JCEF)](https://github.
    ```
    
    Generated files are written into the `build` folder.
-
+- Additionally run für the Windows MSI version: 
+-    ```bash
+   .\gradlew :Quba:bundle -PwindowsInstaller=msi
+   ```
 
 ### Translations
 
