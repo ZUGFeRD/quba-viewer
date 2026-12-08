@@ -84,4 +84,22 @@ PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
     <string name="AppVisualisationOpenAttachment">ouvrir la pièce jointe</string>
     <string name="AppVisualisationHtmlUnavailable">Visualisation HTML indisponible – affichage du code source XML.</string>
     <string name="AppVisualisationXmlReadError">erreur lors de la lecture du fichier XML</string>
+    <string name="AppVisualisationContextMenuBack">Retour</string>
+    <string name="AppVisualisationContextMenuForward">Avancer</string>
+    <string name="AppVisualisationContextMenuPrint">Imprimer…</string>
+    <string name="AppVisualisationContextMenuViewSource">Afficher le code source de la page</string>
+    <string name="AppVisualisationContextMenuCopy">Copier</string>
+    <string name="AppVisualisationContextMenuSelectAll">Tout sélectionner</string>
+    <string name="AppVisualisationAttachmentOpen">Ouvrir la pièce jointe</string>
+    <string name="AppVisualisationAttachmentMissing">Pièce jointe absente du fichier</string>
+    <string name="AppVisualisationAttachmentEmbeddedFiles">Autres fichiers intégrés au PDF</string>
+    <string name="AppVisualisationAttachmentFile">Fichier:</string>
+    <string name="AppVisualisationAttachmentSaveTitle">Enregistrer la pièce jointe</string>
+    <string name="AppVisualisationAttachmentSaveAs">Enregistrer sous…</string>
+    <string name="AppVisualisationAttachmentUnavailableTitle">Pièce jointe indisponible</string>
+    <string name="AppVisualisationAttachmentChanged">La facture a été modifiée depuis son ouverture. Rechargez-la pour ouvrir ses pièces jointes.</string>
+    <string name="AppVisualisationAttachmentGone">La facture « %1$s » n’existe plus. Elle a été déplacée ou supprimée.</string>
+    <string name="AppVisualisationAttachmentReadError">Impossible de lire la pièce jointe dans la facture.</string>
+    <string name="AppVisualisationAttachmentReload">Recharger</string>
+    <string name="AppVisualisationAttachmentCancel">Annuler</string>
 </resources>

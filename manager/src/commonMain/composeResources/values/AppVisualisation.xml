@@ -84,4 +84,22 @@ PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
     <string name="AppVisualisationOpenAttachment">open attachment</string>
     <string name="AppVisualisationHtmlUnavailable">HTML visualization is not available – showing the XML source instead.</string>
     <string name="AppVisualisationXmlReadError">error reading the XML file</string>
+    <string name="AppVisualisationContextMenuBack">Back</string>
+    <string name="AppVisualisationContextMenuForward">Forward</string>
+    <string name="AppVisualisationContextMenuPrint">Print…</string>
+    <string name="AppVisualisationContextMenuViewSource">View page source</string>
+    <string name="AppVisualisationContextMenuCopy">Copy</string>
+    <string name="AppVisualisationContextMenuSelectAll">Select all</string>
+    <string name="AppVisualisationAttachmentOpen">Open attachment</string>
+    <string name="AppVisualisationAttachmentMissing">Attachment not included in the file</string>
+    <string name="AppVisualisationAttachmentEmbeddedFiles">Other files embedded in the PDF</string>
+    <string name="AppVisualisationAttachmentFile">File:</string>
+    <string name="AppVisualisationAttachmentSaveTitle">Save attachment</string>
+    <string name="AppVisualisationAttachmentSaveAs">Save as…</string>
+    <string name="AppVisualisationAttachmentUnavailableTitle">Attachment not available</string>
+    <string name="AppVisualisationAttachmentChanged">The invoice has been changed since it was opened. Reload it to open its attachments.</string>
+    <string name="AppVisualisationAttachmentGone">The invoice “%1$s” no longer exists. It has been moved or deleted.</string>
+    <string name="AppVisualisationAttachmentReadError">The attachment could not be read from the invoice.</string>
+    <string name="AppVisualisationAttachmentReload">Reload</string>
+    <string name="AppVisualisationAttachmentCancel">Cancel</string>
 </resources>
