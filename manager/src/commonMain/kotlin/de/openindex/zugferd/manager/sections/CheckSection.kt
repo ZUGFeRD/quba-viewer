@@ -754,7 +754,7 @@ private fun CheckView(state: CheckSectionState, tab: CheckTab) {
                         label = stringResource(Res.string.AppCheckSummaryExport).title(),
                         onClick = {
                             scope.launch {
-                                state.exportValidation(tab)
+                                state.exportXmlReport(tab)
                             }
                         },
                     )
@@ -764,7 +764,7 @@ private fun CheckView(state: CheckSectionState, tab: CheckTab) {
                         enabled = state.exportingPdfTab == null,
                         onClick = {
                             scope.launch {
-                                state.exportValidation(tab, asPdf = true)
+                                state.exportPdfReport(tab)
                             }
                         },
                     )

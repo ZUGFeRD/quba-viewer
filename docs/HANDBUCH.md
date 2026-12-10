@@ -353,7 +353,7 @@ Wo die Anhänge stehen, hängt vom Format der Rechnung ab:
 Für beide gilt:
 
 - PDF, Bilder, Text und XML öffnen in einem eigenen Fenster von Quba. Bei allen außer PDF gibt es dort die Schaltfläche **„Speichern unter…"**.
-- Andere Dateitypen wie Excel, Word, CSV oder ZIP öffnet Quba mit dem Programm, das im Betriebssystem dafür eingestellt ist. Gibt es keins, erscheint der Dialog **„Anhang speichern"**.
+- Andere Dateitypen wie Excel, Word, CSV oder ZIP öffnet Quba mit dem Programm, das im Betriebssystem dafür eingestellt ist. Gibt es keins, fragt Quba, wo der Anhang gespeichert werden soll.
 - Lässt sich ein Anhang keiner eingebetteten Datei zuordnen, steht dort **„Anhang nicht in der Datei enthalten"**.
 - Dateien, die in der PDF eingebettet sind, auf die die Rechnung aber nicht verweist, stehen am Ende unter **„Weitere in der PDF eingebettete Dateien"**, mit Dateigröße.
 

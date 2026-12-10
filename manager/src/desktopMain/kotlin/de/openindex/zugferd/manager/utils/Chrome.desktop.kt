@@ -38,14 +38,8 @@ import de.openindex.zugferd.quba.generated.resources.AppVisualisationContextMenu
 import de.openindex.zugferd.quba.generated.resources.AppVisualisationContextMenuSelectAll
 import de.openindex.zugferd.quba.generated.resources.AppVisualisationContextMenuViewSource
 import de.openindex.zugferd.quba.generated.resources.AppVisualisationExportPdfContextMenu
-import de.openindex.zugferd.quba.generated.resources.AppExportSaved
-import de.openindex.zugferd.quba.generated.resources.AppExportPdfFailed
-import de.openindex.zugferd.quba.generated.resources.AppSaveAs
 import de.openindex.zugferd.quba.generated.resources.Res
-import io.github.vinceglb.filekit.core.FileKit
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.cef.CefApp
@@ -107,7 +101,7 @@ private var CEF_BROWSER: CefBrowser? = null
 
 private const val EXPORT_VISUALIZATION_PDF_COMMAND_ID = CefMenuModel.MenuId.MENU_ID_USER_FIRST
 
-private fun exportVisualizationPdfMenuLabel(): String =
+internal fun exportVisualizationPdfMenuLabel(): String =
     runBlocking { getString(Res.string.AppVisualisationExportPdfContextMenu) }
 
 /** Chromium's own context menu entries and the app texts that replace their labels. */
@@ -129,55 +123,6 @@ private fun relabelChromiumMenuItems(model: CefMenuModel) {
     for ((commandId, label) in CHROMIUM_MENU_LABELS) {
         if (model.getIndexOf(commandId) >= 0) {
             model.setLabel(commandId, runBlocking { getString(label) })
-        }
-    }
-}
-
-/**
- * Renders the invoice XML of the currently active Visualisieren tab via Mustang's own
- * PDF template (all sections combined, no tab bar — see [exportVisualizationAsPdf]),
- * embeds the XML into it, and lets the user choose where to save the result.
- *
- * Rendering takes several seconds (the first time Mustang also scans the system fonts), so a
- * message says when the file is there; until then the target folder is still empty.
- */
-private fun exportCurrentVisualizationAsPdf() {
-    val tab = (AppSection.VISUALISATION.state as? VisualsSectionState)
-        ?.let { state -> state.documents.getOrNull(state.selectedIndex) }
-    val xml = tab?.xml
-    if (tab == null || xml == null) {
-        APP_LOGGER.warn("PDF-Export: kein Tab mit Rechnungs-XML ausgewählt.")
-        return
-    }
-    val suggestedName = tab.name.substringBeforeLast(".").ifBlank { "visualisierung" }
-
-    CoroutineScope(Dispatchers.IO).launch {
-        try {
-            val targetFile = FileKit.saveFile(
-                bytes = null,
-                baseName = suggestedName,
-                extension = "pdf",
-            )
-            if (targetFile == null) {
-                APP_LOGGER.info("PDF-Export abgebrochen.")
-                return@launch
-            }
-
-            val started = System.currentTimeMillis()
-            APP_LOGGER.info("PDF-Export nach ${targetFile.file} gestartet.")
-            exportVisualizationAsPdf(xml, targetFile)
-            APP_LOGGER.info("PDF-Export fertig in ${System.currentTimeMillis() - started} ms.")
-            showInfoMessage(
-                title = exportVisualizationPdfMenuLabel(),
-                text = runBlocking { getString(Res.string.AppExportSaved, targetFile.file.absolutePath) },
-            )
-        } catch (e: Throwable) {
-            // Also Errors: a class missing from the bundled runtime would otherwise end the export silently.
-            APP_LOGGER.error("Visualisierung konnte nicht als PDF exportiert werden.", e)
-            showWarningMessage(
-                title = exportVisualizationPdfMenuLabel(),
-                text = runBlocking { getString(Res.string.AppExportPdfFailed) },
-            )
         }
     }
 }
@@ -292,12 +237,12 @@ fun openAttachment(key: String, entry: AttachmentEntry) {
                     openWithSystemApp(acquireAttachmentTempFile(key, entry, forViewer = false).file, entry)
                 AttachmentOpenMode.SAVE_ONLY -> {
                     APP_LOGGER.info("Anhang '${entry.name}' wird nicht geöffnet, nur zum Speichern angeboten.")
-                    javax.swing.SwingUtilities.invokeLater { saveAttachmentAs(entry, null) }
+                    saveAttachmentAs(entry, null)
                 }
             }
         } catch (e: Exception) {
             APP_LOGGER.error("Anhang '${entry.name}' konnte nicht geöffnet werden.", e)
-            javax.swing.SwingUtilities.invokeLater { saveAttachmentAs(entry, null) }
+            saveAttachmentAs(entry, null)
         }
     }, "quba-open-attachment").apply {
         isDaemon = true
@@ -426,56 +371,16 @@ private fun openWithSystemApp(file: java.io.File, entry: AttachmentEntry) {
             APP_LOGGER.warn("Kein Programm zum Öffnen von '${entry.name}' gefunden: ${e.message}")
         }
     }
-    javax.swing.SwingUtilities.invokeLater { saveAttachmentAs(entry, null) }
+    saveAttachmentAs(entry, null)
 }
 
-/** Save dialog for an attachment; also used by the viewer window's save actions. */
-private fun saveAttachmentAs(entry: AttachmentEntry, parent: java.awt.Component?, suggestedName: String? = null) =
-    showSaveDialog(
-        parent = parent,
+/** "Save as" for an attachment; also used by the viewer window's save actions. */
+private fun saveAttachmentAs(entry: AttachmentEntry, parent: java.awt.Window?, suggestedName: String? = null) =
+    saveFileAs(
+        fileName = suggestedName ?: attachmentFileName(entry),
         title = runBlocking { getString(Res.string.AppVisualisationAttachmentSaveTitle) },
-        suggestedName = suggestedName ?: attachmentFileName(entry),
-    ) { target -> target.writeBytes(entry.bytes) }
-
-/**
- * Handles the download button of Chromium's PDF viewer in the main view. The first of [urls]
- * that is a local file is offered for "Save as".
- */
-private fun saveDownloadedFileAs(urls: List<String>, suggestedName: String?) {
-    val source = urls.firstNotNullOfOrNull { url ->
-        runCatching { java.io.File(java.net.URI(url.substringBefore('#'))) }.getOrNull()?.takeIf { it.isFile }
-    }
-    if (source == null) {
-        APP_LOGGER.warn("Download nicht unterstützt: ${urls.joinToString { it.take(100) }}")
-        return
-    }
-    javax.swing.SwingUtilities.invokeLater {
-        showSaveDialog(
-            parent = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow,
-            title = runBlocking { getString(Res.string.AppSaveAs) }.title(),
-            suggestedName = suggestedName?.takeIf { it.isNotBlank() } ?: source.name,
-        ) { target -> source.copyTo(target, overwrite = true) }
-    }
-}
-
-/** Swing "Save as" dialog; [write] stores the content in the chosen file. Runs on the UI thread. */
-private fun showSaveDialog(
-    parent: java.awt.Component?,
-    title: String,
-    suggestedName: String,
-    write: (java.io.File) -> Unit,
-) {
-    val chooser = javax.swing.JFileChooser()
-    chooser.dialogTitle = title
-    chooser.selectedFile = java.io.File(suggestedName)
-    if (chooser.showSaveDialog(parent) != javax.swing.JFileChooser.APPROVE_OPTION) return
-    try {
-        write(chooser.selectedFile)
-    } catch (e: Exception) {
-        APP_LOGGER.error("Datei konnte nicht gespeichert werden: ${chooser.selectedFile}", e)
-    }
-}
-
+        parent = parent,
+    ) { entry.bytes }
 
 /**
  * As we never show multiple browser instances at once,
@@ -880,7 +785,7 @@ private fun openAttachmentInWindow(key: String, tempFile: AttachmentTempFile, en
                     suggestedName: String?,
                     callback: org.cef.callback.CefBeforeDownloadCallback?,
                 ) {
-                    javax.swing.SwingUtilities.invokeLater { saveAttachmentAs(entry, null, suggestedName) }
+                    saveAttachmentAs(entry, null, suggestedName)
                 }
             })
 

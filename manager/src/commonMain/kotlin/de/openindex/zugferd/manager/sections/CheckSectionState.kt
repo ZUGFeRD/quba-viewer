@@ -51,6 +51,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * Holds all state for a single document tab in the check section.
@@ -255,25 +256,31 @@ class CheckSectionState : SectionState() {
     var exportingPdfTab by mutableStateOf<CheckTab?>(null)
         private set
 
+    /** Saves Mustang's XML validation report for [tab]'s file where the user picks. */
+    suspend fun exportXmlReport(tab: CheckTab) {
+        val report = xmlReport(tab) ?: return
+        saveReport(tab, report.toByteArray(Charsets.UTF_8), "xml", Res.string.AppCheckSummaryExport)
+    }
+
     /**
-     * Exports the validation report for [tab]'s file to a user-chosen location, as Mustang's
-     * XML report or, with [asPdf], rendered as PDF. The PDF is rendered before the save dialog
-     * opens, so a failure never leaves an empty file behind. A message names the saved file.
+     * Saves the validation report for [tab]'s file as PDF where the user picks. The PDF is
+     * rendered before the save dialog opens, so a failure never leaves an empty file behind.
      */
-    suspend fun exportValidation(tab: CheckTab, asPdf: Boolean = false) {
-        val bytes = if (asPdf) {
-            renderReportPdf(tab)
-        } else {
-            xmlReport(tab)?.toByteArray(Charsets.UTF_8)
-        } ?: return
+    suspend fun exportPdfReport(tab: CheckTab) {
+        val pdf = renderReportPdf(tab) ?: return
+        saveReport(tab, pdf, "pdf", Res.string.AppCheckSummaryExportPdf)
+    }
+
+    /** Save dialog next to the checked file; a message titled [title] names the saved file. */
+    private suspend fun saveReport(tab: CheckTab, bytes: ByteArray, extension: String, title: StringResource) {
         val saved = FileKit.saveFile(
             bytes = bytes,
             baseName = tab.file.name.substringBeforeLast(".").plus("_validation"),
-            extension = if (asPdf) "pdf" else "xml",
+            extension = extension,
             initialDirectory = tab.file.path,
         ) ?: return
         showInfoMessage(
-            title = getString(if (asPdf) Res.string.AppCheckSummaryExportPdf else Res.string.AppCheckSummaryExport).title(),
+            title = getString(title).title(),
             text = getString(Res.string.AppExportSaved, saved.path ?: saved.name),
         )
     }

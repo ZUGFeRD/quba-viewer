@@ -26,6 +26,8 @@ import java.awt.Component
 import java.awt.Font
 import java.awt.Graphics
 import java.awt.KeyboardFocusManager
+import java.awt.Point
+import java.awt.Window
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
 import java.awt.event.MouseAdapter
@@ -74,109 +76,138 @@ fun showTabListPopup(
     SwingUtilities.invokeLater {
         val window = KeyboardFocusManager.getCurrentKeyboardFocusManager().focusedWindow
             ?: return@invokeLater
-        val popup = JPopupMenu().apply { isLightWeightPopupEnabled = false }
+        TabListPopup(names, selectedIndex, onSelect, onClose).show(window, screenX, screenY)
+    }
+}
 
-        // Tab indices of the rows currently shown.
-        val rows = DefaultListModel<Int>()
-        val list = JList(rows).apply {
-            selectionMode = ListSelectionModel.SINGLE_SELECTION
-            visibleRowCount = minOf(names.size, MAX_VISIBLE_ROWS)
-            fixedCellWidth = LIST_WIDTH
-            cellRenderer = TabRowRenderer(names, selectedIndex)
-        }
-        val emptyLabel = JLabel(getStringBlocking(Res.string.AppTabListEmpty).title()).apply {
-            border = BorderFactory.createEmptyBorder(6, 10, 6, 10)
-            isVisible = false
-        }
+private class TabListPopup(
+    private val names: List<String>,
+    private val activeIndex: Int,
+    private val onSelect: (Int) -> Unit,
+    private val onClose: (Int) -> Unit,
+) {
+    private val popup = JPopupMenu().apply { isLightWeightPopupEnabled = false }
 
-        fun choose(tabIndex: Int, close: Boolean) {
-            popup.isVisible = false
-            if (close) onClose(tabIndex) else onSelect(tabIndex)
-        }
+    /** Tab indices of the rows currently shown. */
+    private val rows = DefaultListModel<Int>()
 
-        fun showMatching(query: String) {
-            rows.clear()
-            names.indices
-                .filter { query.isBlank() || names[it].contains(query.trim(), ignoreCase = true) }
-                .forEach(rows::addElement)
-            list.selectedIndex = rows.indexOf(selectedIndex).takeIf { it >= 0 } ?: 0
-            emptyLabel.isVisible = rows.isEmpty
-        }
+    private val list = JList(rows).apply {
+        selectionMode = ListSelectionModel.SINGLE_SELECTION
+        visibleRowCount = minOf(names.size, MAX_VISIBLE_ROWS)
+        fixedCellWidth = LIST_WIDTH
+        cellRenderer = TabRowRenderer(names, activeIndex)
+    }
 
+    private val emptyLabel = JLabel(getStringBlocking(Res.string.AppTabListEmpty).title()).apply {
+        border = BorderFactory.createEmptyBorder(6, 10, 6, 10)
+        isVisible = false
+    }
+
+    private val search: JTextField? =
+        if (names.size >= SEARCH_FROM_TABS) createSearchField() else null
+
+    init {
+        addListHandlers()
+        showMatching("")
+        popup.add(createHeader())
+        popup.add(JScrollPane(list).apply { border = BorderFactory.createEmptyBorder() })
+        popup.add(emptyLabel)
+    }
+
+    fun show(window: Window, screenX: Int, screenY: Int) {
+        val windowLoc = window.locationOnScreen
+        popup.show(window, screenX - windowLoc.x, screenY - windowLoc.y)
+        list.ensureIndexIsVisible(list.selectedIndex)
+        (search ?: list).requestFocusInWindow()
+    }
+
+    private fun choose(row: Int, close: Boolean) {
+        if (row !in 0 until rows.size()) return
+        popup.isVisible = false
+        if (close) onClose(rows[row]) else onSelect(rows[row])
+    }
+
+    private fun showMatching(query: String) {
+        rows.clear()
+        names.indices
+            .filter { query.isBlank() || names[it].contains(query.trim(), ignoreCase = true) }
+            .forEach(rows::addElement)
+        list.selectedIndex = rows.indexOf(activeIndex).takeIf { it >= 0 } ?: 0
+        emptyLabel.isVisible = rows.isEmpty
+    }
+
+    private fun moveSelection(by: Int) {
+        if (rows.isEmpty) return
+        list.selectedIndex = (list.selectedIndex + by).coerceIn(0, rows.size() - 1)
+        list.ensureIndexIsVisible(list.selectedIndex)
+    }
+
+    /** Row under [point], or -1. */
+    private fun rowAt(point: Point): Int {
+        val row = list.locationToIndex(point)
+        return if (row >= 0 && list.getCellBounds(row, row)?.contains(point) == true) row else -1
+    }
+
+    private fun isOnCloseMark(row: Int, point: Point): Boolean {
+        val bounds = list.getCellBounds(row, row) ?: return false
+        return point.x >= bounds.maxX - CLOSE_AREA_WIDTH
+    }
+
+    private fun addListHandlers() {
         list.addMouseListener(object : MouseAdapter() {
             override fun mouseClicked(e: MouseEvent) {
-                val row = list.locationToIndex(e.point)
-                val bounds = list.getCellBounds(row, row) ?: return
-                if (row < 0 || !bounds.contains(e.point)) return
-                choose(rows[row], close = e.x >= bounds.maxX - CLOSE_AREA_WIDTH)
+                val row = rowAt(e.point)
+                if (row >= 0) choose(row, close = isOnCloseMark(row, e.point))
             }
         })
         list.addMouseMotionListener(object : MouseAdapter() {
             override fun mouseMoved(e: MouseEvent) {
-                val row = list.locationToIndex(e.point)
+                val row = rowAt(e.point)
                 if (row >= 0) list.selectedIndex = row
-                val bounds = list.getCellBounds(row, row)
-                list.toolTipText = if (bounds != null && e.x >= bounds.maxX - CLOSE_AREA_WIDTH) {
-                    getStringBlocking(Res.string.AppTabClose).title()
-                } else {
-                    if (row in 0 until rows.size()) names[rows[row]] else null
+                list.toolTipText = when {
+                    row < 0 -> null
+                    isOnCloseMark(row, e.point) -> getStringBlocking(Res.string.AppTabClose).title()
+                    else -> names[rows[row]]
                 }
             }
         })
         list.addKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
-                if (e.keyCode == KeyEvent.VK_ENTER && list.selectedIndex >= 0) {
-                    choose(rows[list.selectedIndex], close = false)
+                if (e.keyCode == KeyEvent.VK_ENTER) choose(list.selectedIndex, close = false)
+            }
+        })
+    }
+
+    private fun createHeader() = JPanel(BorderLayout()).apply {
+        isOpaque = false
+        add(JLabel("${getStringBlocking(Res.string.AppTabListTitle).title()} (${names.size})").apply {
+            font = font.deriveFont(Font.BOLD)
+            border = BorderFactory.createEmptyBorder(6, 10, 6, 10)
+        }, BorderLayout.NORTH)
+        search?.let { field ->
+            add(JPanel(BorderLayout()).apply {
+                isOpaque = false
+                border = BorderFactory.createEmptyBorder(0, 8, 6, 8)
+                add(field, BorderLayout.CENTER)
+            }, BorderLayout.SOUTH)
+        }
+    }
+
+    private fun createSearchField() = HintTextField(getStringBlocking(Res.string.AppTabListSearch).title()).apply {
+        document.addDocumentListener(object : DocumentListener {
+            override fun insertUpdate(e: DocumentEvent) = showMatching(text)
+            override fun removeUpdate(e: DocumentEvent) = showMatching(text)
+            override fun changedUpdate(e: DocumentEvent) = showMatching(text)
+        })
+        addKeyListener(object : KeyAdapter() {
+            override fun keyPressed(e: KeyEvent) {
+                when (e.keyCode) {
+                    KeyEvent.VK_ENTER -> choose(maxOf(list.selectedIndex, 0), close = false)
+                    KeyEvent.VK_DOWN -> moveSelection(1)
+                    KeyEvent.VK_UP -> moveSelection(-1)
                 }
             }
         })
-
-        val title = JLabel("${getStringBlocking(Res.string.AppTabListTitle).title()} (${names.size})").apply {
-            font = font.deriveFont(Font.BOLD)
-            border = BorderFactory.createEmptyBorder(6, 10, 6, 10)
-        }
-        val header = JPanel(BorderLayout()).apply {
-            isOpaque = false
-            add(title, BorderLayout.NORTH)
-        }
-
-        val search = if (names.size >= SEARCH_FROM_TABS) {
-            HintTextField(getStringBlocking(Res.string.AppTabListSearch).title()).apply {
-                document.addDocumentListener(object : DocumentListener {
-                    override fun insertUpdate(e: DocumentEvent) = showMatching(text)
-                    override fun removeUpdate(e: DocumentEvent) = showMatching(text)
-                    override fun changedUpdate(e: DocumentEvent) = showMatching(text)
-                })
-                addKeyListener(object : KeyAdapter() {
-                    override fun keyPressed(e: KeyEvent) {
-                        when (e.keyCode) {
-                            KeyEvent.VK_ENTER -> if (!rows.isEmpty) choose(rows[maxOf(list.selectedIndex, 0)], close = false)
-                            KeyEvent.VK_DOWN -> list.selectedIndex = minOf(list.selectedIndex + 1, rows.size() - 1)
-                            KeyEvent.VK_UP -> list.selectedIndex = maxOf(list.selectedIndex - 1, 0)
-                        }
-                        list.ensureIndexIsVisible(list.selectedIndex)
-                    }
-                })
-            }.also { field ->
-                header.add(JPanel(BorderLayout()).apply {
-                    isOpaque = false
-                    border = BorderFactory.createEmptyBorder(0, 8, 6, 8)
-                    add(field, BorderLayout.CENTER)
-                }, BorderLayout.SOUTH)
-            }
-        } else {
-            null
-        }
-
-        showMatching("")
-        popup.add(header)
-        popup.add(JScrollPane(list).apply { border = BorderFactory.createEmptyBorder() })
-        popup.add(emptyLabel)
-
-        val windowLoc = window.locationOnScreen
-        popup.show(window, screenX - windowLoc.x, screenY - windowLoc.y)
-        list.ensureIndexIsVisible(list.selectedIndex)
-        (search ?: list).requestFocusInWindow()
     }
 }
 
