@@ -1,6 +1,6 @@
 # Benutzerhandbuch — ZUGFeRD-Manager (Quba)
 
-> Version: Mustang Quba 2.1.0 (Stand: 21. November 2026)
+> Version: Mustang Quba 2.1.0 (Stand: 10. Dezember 2026)
 > Basierend auf: OpenIndex ZUGFeRD-Manager
 > Lizenz: Kostenlos, Open Source (Apache License 2.0)
 
@@ -27,7 +27,7 @@
 
 ### Was ist Quba?
 
-**Quba**, ist eine kostenlose Desktop-Anwendung zur Erstellung und Prüfung von elektronischen Rechnungen im **ZUGFeRD- und XRechnung-Format**. Die Anwendung läuft lokal auf Ihrem Computer — es werden keine Daten in die Cloud übertragen und keine Anmeldung benötigt.
+**Quba** ist eine kostenlose Desktop-Anwendung zur Erstellung und Prüfung von elektronischen Rechnungen im **ZUGFeRD- und XRechnung-Format**. Die Anwendung läuft lokal auf Ihrem Computer — es werden keine Daten in die Cloud übertragen und keine Anmeldung benötigt.
 
 ### Warum braucht man diese Anwendung?
 
@@ -245,7 +245,7 @@ Nach der Auswahl wird die Rechnung sofort automatisch geprüft. Das Ergebnis ers
 
 #### Schritt 3 – Zusammenfassung
 
-Im Bereich **„Zusammenfassung"** werden folgende Informationen angezeigt. Rechts daneben steht die Schaltfläche **„Bericht exportieren"**:
+Im Bereich **„Zusammenfassung"** werden folgende Informationen angezeigt. Rechts daneben stehen die Schaltflächen **„XML-Bericht exportieren"** und **„PDF-Bericht exportieren"**. Nach dem Speichern zeigt Quba, wo die Datei liegt. Der PDF-Bericht ist vorerst immer deutsch, weil Mustang nur diese Vorlage mitbringt:
 
 | Information     | Beschreibung                                                                              |
 |-----------------|-------------------------------------------------------------------------------------------|
@@ -296,11 +296,12 @@ Der Bereich **Visualisieren** ist der mächtigste Anzeigebereich der App. Hier k
 
 Der Visualisieren-Bereich unterstützt ein **Tab-System**: Oben im Fenster erscheinen die geöffneten Rechnungen als Tabs. Jeder Tab zeigt den Dateinamen und ein **„×"** zum Schließen.
 
-- Klicken Sie auf **„+"** rechts neben den Tabs, um eine weitere E-Rechnung zu öffnen
+- Klicken Sie auf **„+"** rechts neben den Tabs, um eine weitere E-Rechnung zu öffnen. Im Dateidialog lassen sich auch mehrere Dateien auf einmal auswählen
 - Oder klicken Sie auf **„Eine E-Rechnung auswählen"** oben rechts
 - Sie können beliebig viele Rechnungen gleichzeitig geöffnet halten und zwischen ihnen wechseln
 - Ist eine Datei schon in einem Tab offen, wechselt Quba zu diesem Tab, statt sie ein zweites Mal zu laden
 - Tabs lassen sich mit der Maus verschieben
+- Passen nicht mehr alle Tabs in die Leiste, steht neben **„+"** die Zahl der offenen Dateien (z. B. **„24 ▾"**). Ein Klick darauf zeigt **„Offene Dateien"** mit allen Tabs und ihrem vollen Dateinamen. Ein Klick auf einen Eintrag wechselt zu diesem Tab, **„×"** schließt ihn. Ab 8 Tabs gibt es oben das Feld **„Tabs durchsuchen"**; Enter öffnet den ersten Treffer
 - Ein Rechtsklick auf einen Tab bietet **„Schließen"**, **„Andere Tabs schließen"**, **„Tabs rechts schließen"** und **„In Prüfen öffnen"**
 - Beim nächsten Programmstart sind die Tabs wieder da. Der zuletzt aktive Tab lädt zuerst, die anderen folgen im Hintergrund
 
@@ -344,7 +345,12 @@ Abschnitte und Feldbezeichnungen erscheinen in der eingestellten Sprache (Deutsc
 
 ### Anhänge öffnen
 
-Im Abschnitt **„Anhänge"** steht bei jedem Anhang der Link **„Anhang öffnen"**:
+Wo die Anhänge stehen, hängt vom Format der Rechnung ab:
+
+- **ZUGFeRD/Factur-X (CII):** im Abschnitt **„Referenzen"** bei **„Rechnungsbegründendes Dokument"**. Je nach Rechnung als Link **„Herunterladen: Dateiname"**, als Verweis wie **„#ef=Aufmass.png"** oder als Dateiname. Alle drei sind klickbar.
+- **UBL:** im Reiter **„Anhänge"**, mit dem Link **„Anhang öffnen"** bei jedem Anhang.
+
+Für beide gilt:
 
 - PDF, Bilder, Text und XML öffnen in einem eigenen Fenster von Quba. Bei allen außer PDF gibt es dort die Schaltfläche **„Speichern unter…"**.
 - Andere Dateitypen wie Excel, Word, CSV oder ZIP öffnet Quba mit dem Programm, das im Betriebssystem dafür eingestellt ist. Gibt es keins, erscheint der Dialog **„Anhang speichern"**.
@@ -470,6 +476,7 @@ Der eingebettete Browser wird für die HTML-Visualisierung von E-Rechnungen verw
 | Option                   | Standard | Beschreibung                                                                       |
 |--------------------------|----------|------------------------------------------------------------------------------------|
 | Hardware-Beschleunigung  | **An**   | Nutzt die GPU des Computers für schnelleres Rendering. Ein Neustart ist nötig, wenn diese Einstellung geändert wird. |
+| GPU-Sperrliste ignorieren | **Aus** | Nur sichtbar, wenn die Hardware-Beschleunigung an ist. Chromium schaltet die GPU bei Treibern ab, die es für fehlerhaft hält; auf älteren Grafikchips wie Intel HD 4000 ist die Anzeige dann sehr langsam. Mit dieser Option nutzt Quba die GPU trotzdem. Bei Darstellungsfehlern wieder ausschalten. Ein Neustart ist nötig. |
 
 > Falls die HTML-Visualisierung Darstellungsprobleme zeigt, kann es helfen, die Hardware-Beschleunigung zu deaktivieren.
 

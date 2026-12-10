@@ -1,8 +1,8 @@
 # Quba 2.1: Was ist neu?
 
-> Stand: 30. November 2026. Veröffentlichung geplant für Anfang/Mitte Dezember 2026. Bis dahin kommt noch die neue Extended-Visualisierung aus Mustang dazu (#177).
+> Stand: 10. Dezember 2026. Veröffentlichung geplant für Mitte Dezember 2026.
 
-Quba 2.1 baut auf 2.0 auf und enthält alle Änderungen und Fehlerbehebungen bis zum 30. November 2026. Die meisten betreffen die Geschwindigkeit beim Öffnen von Rechnungen, den Umgang mit Anhängen und die Sprache der Rechnungsansicht.
+Quba 2.1 baut auf 2.0 auf und enthält alle Änderungen und Fehlerbehebungen bis zum 10. Dezember 2026. Die meisten betreffen die Geschwindigkeit beim Öffnen von Rechnungen, den Umgang mit Anhängen und die Sprache der Rechnungsansicht.
 
 ---
 
@@ -18,6 +18,8 @@ Einlesen, Umwandeln und Anzeigen von Rechnungen gehen jetzt schneller, am meiste
 | XRechnung-PDF mit Anhängen (2 MB) | 1,8 s | 0,14 s |
 | XML-Rechnung mit 1.236 Positionen (3,1 MB) | 10,6 s | 2,7 s |
 | PDF mit 1.236 Positionen (5 MB) | 16,8 s | 2,6 s |
+
+Gemessen vor der neuen CII-Ansicht (#177). Mit ihr braucht das Rendern einer großen CII-Rechnung etwas länger: 3,8 statt 2,5 s für die Datei mit 1.236 Positionen.
 
 Ist dieselbe Datei in Visualisieren und Prüfen geöffnet, verarbeitet Quba sie nur einmal.
 
@@ -48,6 +50,23 @@ Wurde eine Rechnung nach dem Öffnen geändert, zeigt Quba beim Klick auf einen 
 **Aufgeräumter Temp-Ordner**
 Vorschauen und geöffnete Anhänge legt Quba in einem eigenen Arbeitsordner ab. Schließt du das Anhangsfenster, ist die Datei gleich wieder weg, beim Beenden der ganze Ordner. Nach einem Absturz oder Stromausfall räumt Quba beim nächsten Start auf. Laufen zwei Quba-Fenster gleichzeitig, löscht keines die Dateien des anderen. Anhänge, die in Excel oder Word geöffnet sind, bleiben bis zum Beenden erhalten, damit Änderungen darin nicht verloren gehen. Ein zweiter Klick auf denselben Anhang holt sein offenes Fenster nach vorn. Reste älterer Quba-Versionen im Temp-Ordner entfernt Quba, sobald sie älter als einen Tag sind.
 
+**Neue Rechnungsansicht für CII**
+ZUGFeRD- und Factur-X-Rechnungen (CII) zeigt Quba jetzt mit der Extended-Visualisierung aus Mustang 2.27. Sie stellt auch die Felder des Profils EXTENDED dar (#177). Reiter gibt es in dieser Ansicht nicht mehr. Anhänge stehen im Abschnitt „Referenzen“ und lassen sich dort anklicken, auch wenn die Rechnung nur mit `#ef=Dateiname` oder dem Dateinamen auf eine in der PDF eingebettete Datei verweist. UBL-Rechnungen behalten die bisherige Ansicht mit Reitern.
+
+**Überblick bei vielen Tabs**
+Passen nicht mehr alle Tabs in die Leiste, steht neben „+“ die Zahl der offenen Dateien, etwa „24 ▾“. Ein Klick darauf zeigt alle Tabs mit vollem Dateinamen; der aktive ist fett. Ein Klick wechselt zum Tab, „×“ schließt ihn. Ab 8 Tabs gibt es ein Suchfeld, Enter springt zum ersten Treffer. Das gilt in Visualisieren und Prüfen.
+
+**Prüfbericht als PDF**
+Im Prüfen-Bereich gibt es neben „XML-Bericht exportieren“ jetzt „PDF-Bericht exportieren“ (#207). Der PDF-Bericht ist vorerst immer deutsch, weil Mustang nur eine deutsche Vorlage mitbringt. Nach dem Speichern zeigt Quba bei beiden Berichten, wo die Datei liegt.
+
+**Ältere Grafikchips**
+Unter Einstellungen gibt es den Schalter „GPU-Sperrliste ignorieren“. Er hilft bei älteren Grafikchips wie Intel HD 4000, auf denen die Rechnungsansicht sonst sehr langsam ist. Gilt nach einem Neustart (#206).
+
+Dabei behoben: Auch der Schalter „Hardware-Beschleunigung verwenden“ wirkte bisher nicht, weil Quba den eingebauten Browser beim Start immer mit Grafikbeschleunigung einrichtete.
+
+**MSI-Installer**
+Für Windows lässt sich wieder ein MSI-Installer bauen, der systemweit unter `C:\Program Files\Quba` installiert (#174).
+
 **Trennlinie der geteilten Ansicht**
 Die Trennlinie zwischen HTML/XML und PDF hat in der Mitte einen Griff und lässt sich auf einer breiteren Fläche fassen. Beim Überfahren und Ziehen färben sich Linie und Griff in der Akzentfarbe.
 
@@ -55,6 +74,10 @@ Die Trennlinie zwischen HTML/XML und PDF hat in der Mitte einen Griff und lässt
 
 ## Behobene Probleme
 
+- „Visualisierung als PDF exportieren“ (Rechtsklick in der HTML-Ansicht) legte keine oder eine leere Datei an (#178). Seit Mustang 2.27 braucht die PDF-Erzeugung das Java-Modul `jdk.xml.dom`, das im mitgelieferten Java fehlte. Der Export brach deshalb ohne Meldung ab, ebenso der neue PDF-Prüfbericht. Das Modul ist jetzt dabei. Ist das PDF fertig, nennt Quba den Speicherort; schlägt der Export fehl, erscheint eine Fehlermeldung.
+- Wurden über „+“ mehrere Dateien auf einmal geöffnet, kam die Meldung „Unknown error“ und Quba schloss sich. Jede Datei wurde in einem eigenen Thread geöffnet, und die Threads änderten die Tab-Liste gleichzeitig. Jetzt öffnet Quba die Dateien nacheinander in der gewählten Reihenfolge; geladen werden sie weiterhin parallel. Betraf Visualisieren und Prüfen.
+- Bei vielen offenen Tabs verschwanden „+“ und die Lupe für die Suche aus der Tab-Leiste. Jetzt scrollen die Tabs, und beide bleiben sichtbar.
+- Der Download-Pfeil in der PDF-Ansicht tat nichts. Jetzt öffnet er „Speichern unter…“ für die angezeigte PDF.
 - Sicherheit: Ein Anhang im HTML-Format konnte beim Öffnen per Skript andere Dateien auf dem Rechner lesen und an fremde Server schicken, weil Quba den eingebauten Browser mit abgeschalteten Schutzfunktionen startete. Die Schutzfunktionen sind jetzt an, und HTML- oder SVG-Anhänge öffnen nicht mehr im Browser, sondern lassen sich nur speichern (#201).
 - Die Rechnung erschien in der HTML-Ansicht und im PDF-Export immer auf Deutsch, auch wenn Quba auf Englisch oder Französisch eingestellt war. Jetzt folgt sie der eingestellten Sprache (#172).
 - Nach einem Sprachwechsel blieben bereits geöffnete Rechnungen in der alten Sprache, bis Quba neu gestartet wurde. Jetzt wechseln sie sofort.

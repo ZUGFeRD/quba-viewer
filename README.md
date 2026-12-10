@@ -83,6 +83,15 @@ The application is written in [Kotlin / JVM](https://kotlinlang.org/) using [Com
 - #172 visualization now follows the selected application language (also for the PDF export)
 - #192 be able to open from command line
 - #174 MSI installer
+- #177 extended visualization for CII invoices
+- #178 export of the visualization as PDF works again in the installed app and reports failures
+- #206 setting to ignore the GPU blocklist (older graphics chips)
+- #207 export the validation report as PDF
+- list of all open tabs when they no longer fit into the tab bar
+- fix: opening several files at once closed the app ("Unknown error")
+- fix: + and search disappeared from the tab bar with many tabs
+- fix: download button of the PDF view did nothing
+- fix: attachments referenced as #ef=... were not clickable in the new CII view
 
 
 </details>
