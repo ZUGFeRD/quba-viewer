@@ -124,6 +124,7 @@ The application requires the [Jetbrains JDK (bundled with JCEF)](https://github.
    ```
    
    In case you are using an IDE for development, make sure to register the downloaded JDK within your IDE properly.
+   Without `env.sh` (e.g. on Windows), set `JAVA_HOME` to the JDK or put `org.gradle.java.home=<path to JDK>` into your personal `~/.gradle/gradle.properties`. Please don't commit a local JDK path to the project.
 
 -  Clean the development environment from previous builds via:
 
