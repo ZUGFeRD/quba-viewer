@@ -39,6 +39,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
@@ -110,7 +111,8 @@ class VisualsSectionState : SectionState() {
         addTabWithFile(file, appState)
     }
 
-    suspend fun loadFileInCurrentTab(file: PlatformFile, appState: AppState) {
+    /** Loads [file] into the selected tab (a new one if there is none). Runs on the UI thread, see [addTabWithFile]. */
+    suspend fun loadFileInCurrentTab(file: PlatformFile, appState: AppState) = withContext(Dispatchers.Main) {
         if (documents.isEmpty()) {
             addTabWithFile(file, appState)
         } else {
@@ -122,12 +124,15 @@ class VisualsSectionState : SectionState() {
     /**
      * Opens [file] in a new tab, or switches to the tab that already shows it.
      * Returns right away; reading and rendering continue in the background.
+     *
+     * Runs on the UI thread: callers on several threads at once (e.g. a multi-file pick) would
+     * otherwise change and search the tab list concurrently, which throws and closes the window.
      */
-    suspend fun addTabWithFile(file: PlatformFile, appState: AppState) {
+    suspend fun addTabWithFile(file: PlatformFile, appState: AppState) = withContext(Dispatchers.Main) {
         val existingIndex = indexOfFile(file)
         if (existingIndex >= 0) {
             selectedIndex = existingIndex
-            return
+            return@withContext
         }
 
         val newTab = DocumentTab(name = file.name, pdf = null, isLoading = true)

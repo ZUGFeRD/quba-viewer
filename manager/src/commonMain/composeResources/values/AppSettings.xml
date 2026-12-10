@@ -102,6 +102,8 @@ PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
     <string name="AppSettingsChrome">integrated web browser</string>
     <string name="AppSettingsChromeAcceleration">use hardware acceleration</string>
     <string name="AppSettingsChromeAccelerationRestart">restart necessary after change</string>
+    <string name="AppSettingsChromeIgnoreGpuBlocklist">ignore GPU blocklist</string>
+    <string name="AppSettingsChromeIgnoreGpuBlocklistHint">Can speed up the display considerably on older graphics chips. Turn it off again if the display shows errors.</string>
 
     <string name="AppSettingsItemAdd">add</string>
     <string name="AppSettingsItemEdit">edit</string>

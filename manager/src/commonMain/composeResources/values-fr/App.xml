@@ -50,6 +50,9 @@ PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
     <string name="AppTabNew">nouvel onglet</string>
     <string name="AppTabClose">fermer l'onglet</string>
     <string name="AppTabCloseMenu">fermer</string>
+    <string name="AppTabListTitle">fichiers ouverts</string>
+    <string name="AppTabListSearch">rechercher dans les onglets</string>
+    <string name="AppTabListEmpty">aucun résultat</string>
     <string name="AppTabCloseOthers">fermer les autres onglets</string>
     <string name="AppTabCloseToRight">fermer les onglets à droite</string>
 

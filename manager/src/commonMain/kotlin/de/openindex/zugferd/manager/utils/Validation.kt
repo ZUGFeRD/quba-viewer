@@ -54,3 +54,6 @@ data class ValidationMessage(
 expect suspend fun validatePdf(pdf: PlatformFile): Validation
 
 expect suspend fun getValidationXmlReport(pdf: PlatformFile): String?
+
+/** Mustang's XML validation report rendered as PDF; null if rendering failed. */
+expect suspend fun renderValidationReportPdf(xmlReport: String): ByteArray?

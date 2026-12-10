@@ -20,11 +20,13 @@ import de.openindex.zugferd.manager.APP_LOGGER
 import de.openindex.zugferd.manager.model.ValidationSeverity
 import de.openindex.zugferd.manager.model.ValidationType
 import io.github.vinceglb.filekit.core.PlatformFile
+import org.mustangproject.ZUGFeRD.ValidationLogVisualizer
 import org.mustangproject.validator.EPart
 import org.mustangproject.validator.ESeverity
 import org.mustangproject.validator.ValidationContext
 import org.mustangproject.validator.ValidationResultItem
 import org.mustangproject.validator.ZUGFeRDValidator
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.InputStream
@@ -97,6 +99,24 @@ actual suspend fun getValidationXmlReport(pdf: PlatformFile): String? = withCont
         }
     } catch (e: Exception) {
         APP_LOGGER.error("Fehler beim Erstellen des Validierungsberichts.", e)
+        null
+    }
+}
+
+actual suspend fun renderValidationReportPdf(xmlReport: String): ByteArray? = withContext(Dispatchers.IO) {
+    try {
+        val pdf = ValidationLogVisualizer().createPDFBytes(xmlReport)
+        if (pdf != null && isCompletePdf(pdf)) {
+            pdf
+        } else {
+            APP_LOGGER.error("Validierungsbericht konnte nicht als PDF erzeugt werden (Details siehe oben).")
+            null
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        // Also Errors (e.g. a class missing from the bundled runtime), so the user gets a message.
+        APP_LOGGER.error("Validierungsbericht konnte nicht als PDF erzeugt werden.", e)
         null
     }
 }

@@ -76,6 +76,8 @@ PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
     <string name="AppVisualisationViewCode">Html/Xml</string>
 
     <string name="AppVisualisationExportPdfContextMenu">Export visualization as PDF</string>
+    <string name="AppExportPdfFailed">The PDF could not be created. Details are in the log file.</string>
+    <string name="AppExportSaved">The file was saved:[br]%1$s</string>
 
     <string name="AppVisualisationHtmlPreview">HTML preview</string>
     <string name="AppVisualisationHtmlGenerating">generating HTML…</string>

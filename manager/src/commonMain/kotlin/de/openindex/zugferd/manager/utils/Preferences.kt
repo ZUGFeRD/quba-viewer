@@ -230,6 +230,16 @@ class Preferences(data: PreferencesData) {
         _chromeGpuEnabled.value = enabled
     }
 
+    //
+    // Use the GPU in Chrome even on drivers Chromium has blocklisted (GitHub issue #206).
+    //
+
+    private var _chromeIgnoreGpuBlocklist = mutableStateOf(data.chromeIgnoreGpuBlocklist)
+    val chromeIgnoreGpuBlocklist get() = _chromeIgnoreGpuBlocklist.value
+    fun setChromeIgnoreGpuBlocklist(enabled: Boolean) {
+        _chromeIgnoreGpuBlocklist.value = enabled
+    }
+
 
     //
     // Open visualisation tabs (session restore).
@@ -264,6 +274,7 @@ class Preferences(data: PreferencesData) {
 
             autoRemoveAttachments = _autoRemoveAttachments.value,
             chromeGpuEnabled = _chromeGpuEnabled.value,
+            chromeIgnoreGpuBlocklist = _chromeIgnoreGpuBlocklist.value,
             openTabPaths = _openTabPaths,
             openTabSelectedIndex = _openTabSelectedIndex,
         )
@@ -294,6 +305,7 @@ data class PreferencesData(
 
     val autoRemoveAttachments: Boolean = false,
     val chromeGpuEnabled: Boolean = true,
+    val chromeIgnoreGpuBlocklist: Boolean = false,
     val openTabPaths: List<String> = emptyList(),
     val openTabSelectedIndex: Int = 0,
 )

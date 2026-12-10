@@ -89,6 +89,8 @@ import de.openindex.zugferd.manager.utils.title
 import de.openindex.zugferd.quba.generated.resources.AppSettingsChrome
 import de.openindex.zugferd.quba.generated.resources.AppSettingsChromeAcceleration
 import de.openindex.zugferd.quba.generated.resources.AppSettingsChromeAccelerationRestart
+import de.openindex.zugferd.quba.generated.resources.AppSettingsChromeIgnoreGpuBlocklist
+import de.openindex.zugferd.quba.generated.resources.AppSettingsChromeIgnoreGpuBlocklistHint
 import de.openindex.zugferd.quba.generated.resources.AppSettingsCreate
 import de.openindex.zugferd.quba.generated.resources.AppSettingsCreatePdfAutoConvert
 import de.openindex.zugferd.quba.generated.resources.AppSettingsCreatePdfAutoConvertExperimental
@@ -925,40 +927,72 @@ private fun ChromeSettings(state: SettingsSectionState) =
         val preferences = LocalAppState.current.preferences
 
         // Toggle for Chrome hardware acceleration.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier,
-        ) {
-            val colors = LocalQubaColors.current
-            Switch(
-                checked = preferences.chromeGpuEnabled,
-                onCheckedChange = {
-                    preferences.setChromeGpuEnabled(it)
-                    scope.launch {
-                        preferences.save()
-                    }
-                },
-                colors = SwitchDefaults.colors(
-                    checkedTrackColor    = colors.accent,
-                    checkedThumbColor    = colors.surface,
-                    uncheckedTrackColor  = colors.border,
-                    uncheckedBorderColor = colors.text3,
-                    uncheckedThumbColor  = colors.text3,
-                ),
-            )
+        ChromeSwitch(
+            checked = preferences.chromeGpuEnabled,
+            label = Res.string.AppSettingsChromeAcceleration,
+            onCheckedChange = {
+                preferences.setChromeGpuEnabled(it)
+                scope.launch { preferences.save() }
+            },
+        )
 
-            Column {
-                Label(
-                    text = Res.string.AppSettingsChromeAcceleration,
-                )
-                Text(
-                    text = "(${stringResource(Res.string.AppSettingsChromeAccelerationRestart)})",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
+        // Chromium turns off the GPU on drivers it has blocklisted, which makes older
+        // graphics chips (e.g. Intel HD 4000) very slow (GitHub issue #206).
+        AnimatedVisibility(visible = preferences.chromeGpuEnabled) {
+            ChromeSwitch(
+                checked = preferences.chromeIgnoreGpuBlocklist,
+                label = Res.string.AppSettingsChromeIgnoreGpuBlocklist,
+                hint = Res.string.AppSettingsChromeIgnoreGpuBlocklistHint,
+                onCheckedChange = {
+                    preferences.setChromeIgnoreGpuBlocklist(it)
+                    scope.launch { preferences.save() }
+                },
+            )
+        }
+
+        // Chromium reads these settings only at startup.
+        Text(
+            text = "(${stringResource(Res.string.AppSettingsChromeAccelerationRestart)})",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+
+/** Switch with label and optional hint for a Chrome setting. */
+@Composable
+private fun ChromeSwitch(
+    checked: Boolean,
+    label: StringResource,
+    onCheckedChange: (Boolean) -> Unit,
+    hint: StringResource? = null,
+) = Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(16.dp),
+) {
+    val colors = LocalQubaColors.current
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        colors = SwitchDefaults.colors(
+            checkedTrackColor    = colors.accent,
+            checkedThumbColor    = colors.surface,
+            uncheckedTrackColor  = colors.border,
+            uncheckedBorderColor = colors.text3,
+            uncheckedThumbColor  = colors.text3,
+        ),
+    )
+
+    Column {
+        Label(
+            text = label,
+        )
+        if (hint != null) {
+            Text(
+                text = stringResource(hint),
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
+}
 
 /**
  * Reusable section component for the settings view.

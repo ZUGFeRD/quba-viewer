@@ -25,6 +25,7 @@ import de.openindex.zugferd.quba.generated.resources.Res
 import kotlinx.coroutines.runBlocking
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import org.jsoup.nodes.TextNode
 import java.net.URLEncoder
 import java.util.Base64
 
@@ -88,7 +89,8 @@ internal fun withExtension(name: String, mimeType: String): String {
 
 private class AttachmentLink(
     val index: Int,
-    val div: Element,
+    /** Mustang's hidden data div (XRechnung layout); null for a plain `#ef=` reference. */
+    val div: Element?,
     val link: Element,
     /** BT-125 file name from the data div, may be empty. */
     val declaredName: String,
@@ -138,7 +140,8 @@ private class EmbeddedFile(val name: String, val size: Int, val contentHash: Int
  *    are matched together against all embedded files, in passes from strict to loose, and
  *    each file is used at most once (see [matchEmbeddedFiles]).
  * 3. A link that still has no data shows a short note instead of a dead link.
- * 4. Embedded files that no link points to get their own list in the "Anhänge" tab.
+ * 4. Embedded files that no link points to get their own list in the "Anhänge" tab (or at
+ *    the end of the page in the CII layout, which has no tabs).
  *
  * Each link points to an [AttachmentRef] (file, position, size, hash), not to the bytes:
  * those are read from the invoice file only when the user opens the attachment. Base64
@@ -181,14 +184,18 @@ internal fun linkAttachments(doc: Document, source: InvoiceSource) {
         }
     }
 
+    if (embedded.isNotEmpty()) links += referenceLinks(doc, firstIndex = links.size)
+
     matchEmbeddedFiles(links.filter { it.data == null }, embedded)
 
     val linkedContent = HashSet<String>()
     for (attachment in links) {
         val data = attachment.data
+        val div = attachment.div
         if (data == null) {
             APP_LOGGER.warn("Kein passender Anhang gefunden für '${attachment.wantedNames.joinToString(" / ")}'")
-            markMissing(attachment.link)
+            // A plain reference stays plain text; a dead download link gets a note.
+            if (div == null) attachment.link.unwrap() else markMissing(attachment.link)
             continue
         }
         val name = attachment.displayName
@@ -196,8 +203,10 @@ internal fun linkAttachments(doc: Document, source: InvoiceSource) {
         attachment.link.attr("href", attachmentUrl(key))
         attachment.link.removeAttr("onclick")
         attachment.link.removeAttr("download")
-        attachment.link.text(runBlocking { getString(Res.string.AppVisualisationAttachmentOpen) })
-        attachment.div.empty()
+        if (div != null) {
+            attachment.link.text(runBlocking { getString(Res.string.AppVisualisationAttachmentOpen) })
+            div.empty()
+        }
         linkedContent += data.contentId
     }
 
@@ -209,6 +218,49 @@ internal fun linkAttachments(doc: Document, source: InvoiceSource) {
     val unlinked = embedded.filter { !it.used && it.data.contentId !in linkedContent }
     if (unlinked.isNotEmpty()) appendEmbeddedFiles(doc, unlinked, source)
 }
+
+/**
+ * Mustang's CII layout shows references to files embedded in the PDF only as text: a BT-124
+ * reference (`#ef=Aufmass.png`) or, for an attachment without content, its BT-125 file name.
+ * Each such text becomes a link with the same text, to be matched to an embedded file like
+ * the references of the XRechnung layout. Text that already is a link is left alone, which
+ * includes attachments with content (rendered as `data:` links, see [linkDataUrlAttachments]).
+ */
+private fun referenceLinks(doc: Document, firstIndex: Int): List<AttachmentLink> {
+    val result = ArrayList<AttachmentLink>()
+
+    fun wrap(textNode: TextNode, declaredName: String, reference: String?) {
+        val link = Element("a").text(textNode.text().trim())
+        textNode.replaceWith(link)
+        result += AttachmentLink(
+            index = firstIndex + result.size,
+            div = null,
+            link = link,
+            declaredName = declaredName,
+            reference = reference,
+            declaredMime = "",
+        )
+    }
+
+    for (element in doc.body().getElementsContainingOwnText(EF_PREFIX)) {
+        if (element.closest("a") != null) continue
+        for (textNode in element.textNodes()) {
+            val text = textNode.text().trim()
+            val reference = text.removePrefix(EF_PREFIX).trim()
+            if (text.startsWith(EF_PREFIX) && reference.isNotEmpty()) wrap(textNode, declaredName = "", reference = reference)
+        }
+    }
+
+    // <span class="im">name.pdf<span class="cd"> (application/pdf)</span><span class="bt">BT-125</span></span>
+    for (element in doc.body().select("span.im:has(> span.bt:containsOwn(BT-125))")) {
+        if (element.closest("a") != null || element.selectFirst("a") != null) continue
+        val textNode = element.textNodes().firstOrNull { it.text().isNotBlank() } ?: continue
+        wrap(textNode, declaredName = textNode.text().trim(), reference = null)
+    }
+    return result
+}
+
+private const val EF_PREFIX = "#ef="
 
 /**
  * Mustang's CII layout renders each attachment inside the XML as a download link with a

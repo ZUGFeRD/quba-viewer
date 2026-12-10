@@ -44,11 +44,11 @@ import javax.swing.JPanel
 actual fun PdfViewer(pdf: PlatformFile, modifier: Modifier, search: SearchState?) {
     val scope = rememberCoroutineScope()
     var isInstalled by remember { mutableStateOf(false) }
-    val chromeGpuEnabled = LocalAppState.current.preferences.chromeGpuEnabled
+    val preferences = LocalAppState.current.preferences
 
     LaunchedEffect(Unit) {
         scope.launch {
-            installWebView(gpuEnabled = chromeGpuEnabled)
+            installWebView(preferences)
         }.invokeOnCompletion {
             isInstalled = true
         }

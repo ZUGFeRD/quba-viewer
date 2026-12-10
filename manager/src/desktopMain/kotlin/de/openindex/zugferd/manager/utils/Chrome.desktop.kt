@@ -38,6 +38,9 @@ import de.openindex.zugferd.quba.generated.resources.AppVisualisationContextMenu
 import de.openindex.zugferd.quba.generated.resources.AppVisualisationContextMenuSelectAll
 import de.openindex.zugferd.quba.generated.resources.AppVisualisationContextMenuViewSource
 import de.openindex.zugferd.quba.generated.resources.AppVisualisationExportPdfContextMenu
+import de.openindex.zugferd.quba.generated.resources.AppExportSaved
+import de.openindex.zugferd.quba.generated.resources.AppExportPdfFailed
+import de.openindex.zugferd.quba.generated.resources.AppSaveAs
 import de.openindex.zugferd.quba.generated.resources.Res
 import io.github.vinceglb.filekit.core.FileKit
 import kotlinx.coroutines.CoroutineScope
@@ -134,12 +137,18 @@ private fun relabelChromiumMenuItems(model: CefMenuModel) {
  * Renders the invoice XML of the currently active Visualisieren tab via Mustang's own
  * PDF template (all sections combined, no tab bar — see [exportVisualizationAsPdf]),
  * embeds the XML into it, and lets the user choose where to save the result.
+ *
+ * Rendering takes several seconds (the first time Mustang also scans the system fonts), so a
+ * message says when the file is there; until then the target folder is still empty.
  */
 private fun exportCurrentVisualizationAsPdf() {
     val tab = (AppSection.VISUALISATION.state as? VisualsSectionState)
         ?.let { state -> state.documents.getOrNull(state.selectedIndex) }
-        ?: return
-    val xml = tab.xml ?: return
+    val xml = tab?.xml
+    if (tab == null || xml == null) {
+        APP_LOGGER.warn("PDF-Export: kein Tab mit Rechnungs-XML ausgewählt.")
+        return
+    }
     val suggestedName = tab.name.substringBeforeLast(".").ifBlank { "visualisierung" }
 
     CoroutineScope(Dispatchers.IO).launch {
@@ -148,11 +157,27 @@ private fun exportCurrentVisualizationAsPdf() {
                 bytes = null,
                 baseName = suggestedName,
                 extension = "pdf",
-            ) ?: return@launch
+            )
+            if (targetFile == null) {
+                APP_LOGGER.info("PDF-Export abgebrochen.")
+                return@launch
+            }
 
+            val started = System.currentTimeMillis()
+            APP_LOGGER.info("PDF-Export nach ${targetFile.file} gestartet.")
             exportVisualizationAsPdf(xml, targetFile)
-        } catch (e: Exception) {
+            APP_LOGGER.info("PDF-Export fertig in ${System.currentTimeMillis() - started} ms.")
+            showInfoMessage(
+                title = exportVisualizationPdfMenuLabel(),
+                text = runBlocking { getString(Res.string.AppExportSaved, targetFile.file.absolutePath) },
+            )
+        } catch (e: Throwable) {
+            // Also Errors: a class missing from the bundled runtime would otherwise end the export silently.
             APP_LOGGER.error("Visualisierung konnte nicht als PDF exportiert werden.", e)
+            showWarningMessage(
+                title = exportVisualizationPdfMenuLabel(),
+                text = runBlocking { getString(Res.string.AppExportPdfFailed) },
+            )
         }
     }
 }
@@ -210,12 +235,12 @@ private fun showAttachmentUnavailable(
 ) {
     val title = runBlocking { getString(Res.string.AppVisualisationAttachmentUnavailableTitle) }
     val text = runBlocking { getString(message, *args) }
+    if (reloadRef == null) {
+        showWarningMessage(title, text)
+        return
+    }
     javax.swing.SwingUtilities.invokeLater {
         val parent = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow
-        if (reloadRef == null) {
-            javax.swing.JOptionPane.showMessageDialog(parent, text, title, javax.swing.JOptionPane.WARNING_MESSAGE)
-            return@invokeLater
-        }
         val reload = runBlocking { getString(Res.string.AppVisualisationAttachmentReload) }
         val cancel = runBlocking { getString(Res.string.AppVisualisationAttachmentCancel) }
         val choice = javax.swing.JOptionPane.showOptionDialog(
@@ -405,16 +430,49 @@ private fun openWithSystemApp(file: java.io.File, entry: AttachmentEntry) {
 }
 
 /** Save dialog for an attachment; also used by the viewer window's save actions. */
-private fun saveAttachmentAs(entry: AttachmentEntry, parent: java.awt.Component?, suggestedName: String? = null) {
+private fun saveAttachmentAs(entry: AttachmentEntry, parent: java.awt.Component?, suggestedName: String? = null) =
+    showSaveDialog(
+        parent = parent,
+        title = runBlocking { getString(Res.string.AppVisualisationAttachmentSaveTitle) },
+        suggestedName = suggestedName ?: attachmentFileName(entry),
+    ) { target -> target.writeBytes(entry.bytes) }
+
+/**
+ * Handles the download button of Chromium's PDF viewer in the main view. The first of [urls]
+ * that is a local file is offered for "Save as".
+ */
+private fun saveDownloadedFileAs(urls: List<String>, suggestedName: String?) {
+    val source = urls.firstNotNullOfOrNull { url ->
+        runCatching { java.io.File(java.net.URI(url.substringBefore('#'))) }.getOrNull()?.takeIf { it.isFile }
+    }
+    if (source == null) {
+        APP_LOGGER.warn("Download nicht unterstützt: ${urls.joinToString { it.take(100) }}")
+        return
+    }
+    javax.swing.SwingUtilities.invokeLater {
+        showSaveDialog(
+            parent = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow,
+            title = runBlocking { getString(Res.string.AppSaveAs) }.title(),
+            suggestedName = suggestedName?.takeIf { it.isNotBlank() } ?: source.name,
+        ) { target -> source.copyTo(target, overwrite = true) }
+    }
+}
+
+/** Swing "Save as" dialog; [write] stores the content in the chosen file. Runs on the UI thread. */
+private fun showSaveDialog(
+    parent: java.awt.Component?,
+    title: String,
+    suggestedName: String,
+    write: (java.io.File) -> Unit,
+) {
     val chooser = javax.swing.JFileChooser()
-    chooser.dialogTitle = runBlocking { getString(Res.string.AppVisualisationAttachmentSaveTitle) }
-    chooser.selectedFile = java.io.File(suggestedName ?: attachmentFileName(entry))
-    if (chooser.showSaveDialog(parent) == javax.swing.JFileChooser.APPROVE_OPTION) {
-        try {
-            chooser.selectedFile.writeBytes(entry.bytes)
-        } catch (e: Exception) {
-            APP_LOGGER.error("Anhang konnte nicht gespeichert werden.", e)
-        }
+    chooser.dialogTitle = title
+    chooser.selectedFile = java.io.File(suggestedName)
+    if (chooser.showSaveDialog(parent) != javax.swing.JFileChooser.APPROVE_OPTION) return
+    try {
+        write(chooser.selectedFile)
+    } catch (e: Exception) {
+        APP_LOGGER.error("Datei konnte nicht gespeichert werden: ${chooser.selectedFile}", e)
     }
 }
 
@@ -443,6 +501,21 @@ fun getCefBrowser(url: String): CefBrowser {
                             targetUrl: String?,
                             targetFrameName: String?,
                         ): Boolean = true
+                    })
+                }
+                .also { client ->
+                    // Download button of the PDF viewer: without a handler, a click does nothing.
+                    client.addDownloadHandler(object : org.cef.handler.CefDownloadHandlerAdapter() {
+                        override fun onBeforeDownload(
+                            browser: org.cef.browser.CefBrowser?,
+                            downloadItem: org.cef.callback.CefDownloadItem?,
+                            suggestedName: String?,
+                            callback: org.cef.callback.CefBeforeDownloadCallback?,
+                        ) {
+                            // Fallback: the PDF shown, in case the viewer reports a blob: URL.
+                            val shownPdf = browser?.url?.takeIf { it.substringBefore('#').endsWith(".pdf", ignoreCase = true) }
+                            saveDownloadedFileAs(listOfNotNull(downloadItem?.url, shownPdf), suggestedName)
+                        }
                     })
                 }
                 .also { client ->
@@ -590,8 +663,12 @@ fun uninstallWebView() {
     CEF_APP?.dispose()
 }
 
+/**
+ * Starts the embedded Chromium once per app run. Chromium takes its command line only at
+ * startup, so the GPU settings in [preferences] apply from the next start on.
+ */
 @OptIn(ExperimentalPathApi::class)
-suspend fun installWebView(gpuEnabled: Boolean = true) {
+suspend fun installWebView(preferences: Preferences) {
     if (CEF_APP != null) {
         return
     }
@@ -701,7 +778,7 @@ suspend fun installWebView(gpuEnabled: Boolean = true) {
         // scripts could read any local file and send it anywhere (GitHub issue #201).
 
         // Disable Hardware Acceleration
-        if (!gpuEnabled) {
+        if (!preferences.chromeGpuEnabled) {
             appArgs.addAll(
                 listOf(
                     "--disable-gpu",
@@ -711,6 +788,10 @@ suspend fun installWebView(gpuEnabled: Boolean = true) {
                     //"--disable-extensions",
                 )
             )
+        } else if (preferences.chromeIgnoreGpuBlocklist) {
+            // Older graphics chips with blocklisted drivers otherwise render in software,
+            // which is very slow (GitHub issue #206). Opt-in, as such drivers can be buggy.
+            appArgs.add("--ignore-gpu-blocklist")
         }
 
         val settings = config.cefSettings

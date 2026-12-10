@@ -124,7 +124,7 @@ fun main(args: Array<String>) {
      *damit der allererste Klick auf „Select e‑Invoice” keinen CEF‑Initialisierungsfehler mehr auslöst.
     */
     runBlocking {
-        installWebView()
+        installWebView(appState.preferences)
     }
 
     // Restore previously open tabs from last session. Only the tabs are created here;

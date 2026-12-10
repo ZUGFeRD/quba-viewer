@@ -101,7 +101,9 @@ suspend fun exportVisualizationAsPdf(xml: String, target: PlatformFile) {
         try {
             tempXml.writeText(xml, Charsets.UTF_8)
             ZUGFeRDVisualizer().toPDF(tempXml.absolutePath, tempPdf.absolutePath, language)
+            // Mustang only logs its own failures and leaves the file empty or truncated.
             val plainPdfBytes = tempPdf.readBytes()
+            if (!isCompletePdf(plainPdfBytes)) throw IOException("Mustang hat kein vollständiges PDF erzeugt.")
 
             val resultBytes = if (isEmbeddableAsZugferdXml(xml)) {
                 val buffer = java.io.ByteArrayOutputStream()
@@ -122,6 +124,26 @@ suspend fun exportVisualizationAsPdf(xml: String, target: PlatformFile) {
             tempPdf.delete()
         }
     }
+}
+
+private val PDF_HEADER = "%PDF-".toByteArray(Charsets.US_ASCII)
+private val PDF_END_MARKER = "%%EOF".toByteArray(Charsets.US_ASCII)
+
+/** Whitespace as the PDF specification defines it (ISO 32000, 7.2.2). */
+private val PDF_WHITESPACE = byteArrayOf(0x00, 0x09, 0x0A, 0x0C, 0x0D, 0x20)
+
+/**
+ * Whether [bytes] is a whole PDF: it starts with `%PDF-` and, apart from trailing whitespace,
+ * ends with `%%EOF`. Mustang's FOP rendering leaves just the header behind when it fails.
+ */
+internal fun isCompletePdf(bytes: ByteArray): Boolean {
+    if (bytes.size < PDF_HEADER.size + PDF_END_MARKER.size) return false
+    if (!bytes.copyOfRange(0, PDF_HEADER.size).contentEquals(PDF_HEADER)) return false
+
+    var end = bytes.size
+    while (end > PDF_HEADER.size && bytes[end - 1] in PDF_WHITESPACE) end--
+    val start = end - PDF_END_MARKER.size
+    return start >= PDF_HEADER.size && bytes.copyOfRange(start, end).contentEquals(PDF_END_MARKER)
 }
 
 /**

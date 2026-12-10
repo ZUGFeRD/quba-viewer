@@ -29,8 +29,15 @@ import de.openindex.zugferd.manager.utils.Validation
 import de.openindex.zugferd.manager.utils.directory
 import de.openindex.zugferd.manager.utils.getString
 import de.openindex.zugferd.manager.utils.getValidationXmlReport
+import de.openindex.zugferd.manager.utils.renderValidationReportPdf
+import de.openindex.zugferd.manager.utils.showInfoMessage
+import de.openindex.zugferd.manager.utils.showWarningMessage
 import de.openindex.zugferd.manager.utils.title
 import de.openindex.zugferd.quba.generated.resources.AppCheckSelectFile
+import de.openindex.zugferd.quba.generated.resources.AppCheckSummaryExport
+import de.openindex.zugferd.quba.generated.resources.AppCheckSummaryExportPdf
+import de.openindex.zugferd.quba.generated.resources.AppExportSaved
+import de.openindex.zugferd.quba.generated.resources.AppExportPdfFailed
 import de.openindex.zugferd.quba.generated.resources.Res
 import io.github.vinceglb.filekit.core.FileKit
 import io.github.vinceglb.filekit.core.PickerMode
@@ -43,6 +50,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Holds all state for a single document tab in the check section.
@@ -142,17 +150,21 @@ class CheckSectionState : SectionState() {
      * Loads [file] directly — called by the Visualisieren ↔ Prüfen auto-sync.
      * If the file is already open in a tab, switches to that tab.
      */
-    suspend fun selectFile(file: PlatformFile, appState: AppState) {
+    suspend fun selectFile(file: PlatformFile, appState: AppState) = withContext(Dispatchers.Main) {
         val path = file.file.absolutePath
         val existingIndex = tabs.indexOfFirst { it.file.file.absolutePath == path }
         if (existingIndex >= 0) {
             selectedIndex = existingIndex
-            return
+            return@withContext
         }
         openFile(file, appState)
     }
 
-    private suspend fun openFile(file: PlatformFile, appState: AppState) {
+    /**
+     * Opens [file] in a new tab. Runs on the UI thread: callers on several threads at once would
+     * otherwise change and search the tab list concurrently, which throws and closes the window.
+     */
+    private suspend fun openFile(file: PlatformFile, appState: AppState) = withContext(Dispatchers.Main) {
         appState.lastSelectedFile = file
         file.directory?.let { appState.preferences.setPreviousPdfLocation(it) }
 
@@ -239,14 +251,51 @@ class CheckSectionState : SectionState() {
         }
     }
 
-    /** Exports the XML validation report for [tab]'s file to a user-chosen location. */
-    suspend fun exportValidation(tab: CheckTab) {
-        val xmlReport = tab.validation?.xmlReport ?: getValidationXmlReport(tab.file) ?: return
-        FileKit.saveFile(
-            bytes = xmlReport.toByteArray(Charsets.UTF_8),
+    /** Tab whose validation report is being rendered as PDF right now, for a busy indicator. */
+    var exportingPdfTab by mutableStateOf<CheckTab?>(null)
+        private set
+
+    /**
+     * Exports the validation report for [tab]'s file to a user-chosen location, as Mustang's
+     * XML report or, with [asPdf], rendered as PDF. The PDF is rendered before the save dialog
+     * opens, so a failure never leaves an empty file behind. A message names the saved file.
+     */
+    suspend fun exportValidation(tab: CheckTab, asPdf: Boolean = false) {
+        val bytes = if (asPdf) {
+            renderReportPdf(tab)
+        } else {
+            xmlReport(tab)?.toByteArray(Charsets.UTF_8)
+        } ?: return
+        val saved = FileKit.saveFile(
+            bytes = bytes,
             baseName = tab.file.name.substringBeforeLast(".").plus("_validation"),
-            extension = "xml",
+            extension = if (asPdf) "pdf" else "xml",
             initialDirectory = tab.file.path,
+        ) ?: return
+        showInfoMessage(
+            title = getString(if (asPdf) Res.string.AppCheckSummaryExportPdf else Res.string.AppCheckSummaryExport).title(),
+            text = getString(Res.string.AppExportSaved, saved.path ?: saved.name),
         )
+    }
+
+    /** Mustang's XML report for [tab]; reuses the validation result if there is one. */
+    private suspend fun xmlReport(tab: CheckTab): String? =
+        tab.validation?.xmlReport ?: getValidationXmlReport(tab.file)
+
+    /** The report for [tab] as PDF, with a busy indicator; says so if it can't be created. */
+    private suspend fun renderReportPdf(tab: CheckTab): ByteArray? {
+        exportingPdfTab = tab
+        val pdf = try {
+            xmlReport(tab)?.let { renderValidationReportPdf(it) }
+        } finally {
+            exportingPdfTab = null
+        }
+        if (pdf == null) {
+            showWarningMessage(
+                title = getString(Res.string.AppCheckSummaryExportPdf).title(),
+                text = getString(Res.string.AppExportPdfFailed),
+            )
+        }
+        return pdf
     }
 }

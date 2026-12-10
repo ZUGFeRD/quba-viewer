@@ -40,7 +40,8 @@ PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
     <string name="AppCheckSelectFile">séléctionner une facture électronique</string>
 
     <string name="AppCheckSummary">Syntèse</string>
-    <string name="AppCheckSummaryExport">exporter le rapport</string>
+    <string name="AppCheckSummaryExport">exporter le rapport XML</string>
+    <string name="AppCheckSummaryExportPdf">exporter le rapport PDF</string>
     <string name="AppCheckSummaryProfile">Profil</string>
     <string name="AppCheckSummaryVersion">Version</string>
     <string name="AppCheckSummarySignature">Signature</string>

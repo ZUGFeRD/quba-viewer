@@ -49,12 +49,11 @@ actual fun WebViewer(html: String, modifier: Modifier, search: SearchState?) {
     val scope = rememberCoroutineScope()
     var isInstalled by remember { mutableStateOf(false) }
     val preferences = LocalAppState.current.preferences
-    val chromeGpuEnabled = preferences.chromeGpuEnabled
     val isDark = preferences.darkMode ?: isSystemInDarkTheme()
 
     LaunchedEffect(Unit) {
         scope.launch {
-            installWebView(gpuEnabled = chromeGpuEnabled)
+            installWebView(preferences)
         }.invokeOnCompletion {
             isInstalled = true
         }

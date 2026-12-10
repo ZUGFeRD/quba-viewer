@@ -72,6 +72,7 @@ import de.openindex.zugferd.manager.LocalAppState
 import de.openindex.zugferd.manager.gui.ActionButtonWithTooltip
 import de.openindex.zugferd.manager.gui.NotificationBar
 import de.openindex.zugferd.manager.gui.PdfViewer
+import de.openindex.zugferd.manager.gui.TabListButton
 import de.openindex.zugferd.manager.gui.Tooltip
 import de.openindex.zugferd.manager.gui.WebViewer
 import de.openindex.zugferd.manager.gui.XmlViewer
@@ -366,9 +367,10 @@ private fun TabRowWithControls(state: VisualsSectionState) {
         mode = PickerMode.Multiple(),
         title = stringResource(Res.string.AppSelectFiles).title(),
         onResult = { files: List<PlatformFile>? ->
-            files?.forEach { file ->
-                scope.launch(Dispatchers.IO) {
-                    state.addTabWithFile(file, appState)
+            // One after another, in the order picked; each file then loads in the background.
+            if (!files.isNullOrEmpty()) {
+                scope.launch {
+                    for (file in files) state.addTabWithFile(file, appState)
                 }
             }
         },
@@ -428,104 +430,119 @@ private fun TabRowWithControls(state: VisualsSectionState) {
                 .background(LocalQubaColors.current.surface2)
                 .padding(horizontal = 0.dp, vertical = 4.dp),
         ) {
-            // Tabs row — no weight so the + button sits directly after the last tab.
+            // Tabs and + take the space left of the search. The tabs are measured last, so with
+            // many tabs they scroll and the + button and the search stay visible.
             Row(
-                horizontalArrangement = Arrangement.spacedBy(tabSpacing),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .padding(start = stripPadding)
-                    .then(if (needsScroll) Modifier.horizontalScroll(scrollState) else Modifier),
+                modifier = Modifier.weight(1f),
             ) {
-                state.documents.forEachIndexed { index, doc ->
-                    val from = draggedIndex
-                    val to = insertIndex
-                    val step = tabStepPxRef[0]
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(tabSpacing),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .padding(start = stripPadding)
+                        .then(if (needsScroll) Modifier.horizontalScroll(scrollState) else Modifier),
+                ) {
+                    state.documents.forEachIndexed { index, doc ->
+                        val from = draggedIndex
+                        val to = insertIndex
+                        val step = tabStepPxRef[0]
 
-                    // How far should this tab shift visually to make room for the dragged tab?
-                    val shiftTarget: Float = when {
-                        from == null || to == null -> 0f
-                        index == from -> 0f                          // dragged tab: offset applied directly
-                        from < to && index in (from + 1)..to -> -step  // dragging right: shift left
-                        from > to && index in to until from -> step    // dragging left: shift right
-                        else -> 0f
+                        // How far should this tab shift visually to make room for the dragged tab?
+                        val shiftTarget: Float = when {
+                            from == null || to == null -> 0f
+                            index == from -> 0f                          // dragged tab: offset applied directly
+                            from < to && index in (from + 1)..to -> -step  // dragging right: shift left
+                            from > to && index in to until from -> step    // dragging left: shift right
+                            else -> 0f
+                        }
+
+                        DocumentTabItem(
+                            document = doc,
+                            width = tabWidth,
+                            isSelected = index == state.selectedIndex,
+                            isDragged = index == draggedIndex,
+                            dragOffsetPx = if (index == draggedIndex) dragOffsetX else 0f,
+                            shiftTarget = shiftTarget,
+                            onSelect = { state.selectedIndex = index },
+                            onClose = { state.removeTab(index) },
+                            onRightClick = { screenX, screenY ->
+                                val checkState = AppSection.CHECK.state as? CheckSectionState
+                                val docFile = doc.sourceFile
+                                showTabContextMenu(
+                                    screenX = screenX,
+                                    screenY = screenY,
+                                    onClose = { state.removeTab(index) },
+                                    onCloseOthers = { state.removeOtherTabs(index) },
+                                    onCloseToRight = if (index < state.documents.lastIndex) ({ state.removeTabsToRight(index) }) else null,
+                                    openInOtherLabel = openInCheckLabel,
+                                    onOpenInOther = if (checkState != null && docFile != null) ({
+                                        // Use an independent scope — the local composable scope is
+                                        // cancelled when this section leaves the composition on switch.
+                                        CoroutineScope(Dispatchers.IO).launch {
+                                            checkState.selectFile(docFile, appState)
+                                        }
+                                        appState.setSection(AppSection.CHECK)
+                                    }) else null,
+                                )
+                            },
+                            onDragStart = {
+                                draggedIndex = index
+                                dragOffsetX = 0f
+                            },
+                            onDragDelta = { delta ->
+                                dragOffsetX += delta
+                            },
+                            onDragEnd = {
+                                val fromIdx = draggedIndex
+                                if (fromIdx != null) {
+                                    val s = tabStepPxRef[0]
+                                    val toIdx = if (s > 0f)
+                                        (fromIdx + dragOffsetX / s).roundToInt()
+                                            .coerceIn(0, state.documents.lastIndex)
+                                    else fromIdx
+                                    draggedIndex = null
+                                    dragOffsetX = 0f
+                                    if (fromIdx != toIdx) state.moveTab(fromIdx, toIdx)
+                                } else {
+                                    draggedIndex = null
+                                    dragOffsetX = 0f
+                                }
+                            },
+                        )
                     }
+                }
 
-                    DocumentTabItem(
-                        document = doc,
-                        width = tabWidth,
-                        isSelected = index == state.selectedIndex,
-                        isDragged = index == draggedIndex,
-                        dragOffsetPx = if (index == draggedIndex) dragOffsetX else 0f,
-                        shiftTarget = shiftTarget,
-                        onSelect = { state.selectedIndex = index },
-                        onClose = { state.removeTab(index) },
-                        onRightClick = { screenX, screenY ->
-                            val checkState = AppSection.CHECK.state as? CheckSectionState
-                            val docFile = doc.sourceFile
-                            showTabContextMenu(
-                                screenX = screenX,
-                                screenY = screenY,
-                                onClose = { state.removeTab(index) },
-                                onCloseOthers = { state.removeOtherTabs(index) },
-                                onCloseToRight = if (index < state.documents.lastIndex) ({ state.removeTabsToRight(index) }) else null,
-                                openInOtherLabel = openInCheckLabel,
-                                onOpenInOther = if (checkState != null && docFile != null) ({
-                                    // Use an independent scope — the local composable scope is
-                                    // cancelled when this section leaves the composition on switch.
-                                    CoroutineScope(Dispatchers.IO).launch {
-                                        checkState.selectFile(docFile, appState)
-                                    }
-                                    appState.setSection(AppSection.CHECK)
-                                }) else null,
-                            )
-                        },
-                        onDragStart = {
-                            draggedIndex = index
-                            dragOffsetX = 0f
-                        },
-                        onDragDelta = { delta ->
-                            dragOffsetX += delta
-                        },
-                        onDragEnd = {
-                            val fromIdx = draggedIndex
-                            if (fromIdx != null) {
-                                val s = tabStepPxRef[0]
-                                val toIdx = if (s > 0f)
-                                    (fromIdx + dragOffsetX / s).roundToInt()
-                                        .coerceIn(0, state.documents.lastIndex)
-                                else fromIdx
-                                draggedIndex = null
-                                dragOffsetX = 0f
-                                if (fromIdx != toIdx) state.moveTab(fromIdx, toIdx)
-                            } else {
-                                draggedIndex = null
-                                dragOffsetX = 0f
-                            }
-                        },
+                // + button sits directly after the last tab (Chrome style).
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .padding(start = tabSpacing)
+                        .size(plusButtonSize)
+                        .clip(RoundedCornerShape(6.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
+                        .clickable { fileLauncher.launch() },
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(Res.string.AppOpenFurtherFile).title(),
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+
+                // With more tabs than fit, a counter lists them all by full name.
+                if (needsScroll) {
+                    TabListButton(
+                        names = state.documents.map { it.name },
+                        selectedIndex = state.selectedIndex,
+                        onSelect = { state.selectedIndex = it },
+                        onClose = { state.removeTab(it) },
+                        modifier = Modifier.padding(start = tabSpacing),
                     )
                 }
             }
-
-            // + button sits directly after the last tab (Chrome style).
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .padding(start = tabSpacing)
-                    .size(plusButtonSize)
-                    .clip(RoundedCornerShape(6.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
-                    .clickable { fileLauncher.launch() },
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(Res.string.AppOpenFurtherFile).title(),
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-
-            // Fills remaining space so the tab strip doesn't stretch.
-            Spacer(modifier = Modifier.weight(1f))
 
             // Search: inline bar when open, icon when closed. Lives in the header above JCEF.
             if (state.isSearchOpen) {

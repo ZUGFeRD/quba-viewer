@@ -50,6 +50,9 @@ PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
     <string name="AppTabNew">neuer Tab</string>
     <string name="AppTabClose">Tab schließen</string>
     <string name="AppTabCloseMenu">schließen</string>
+    <string name="AppTabListTitle">offene Dateien</string>
+    <string name="AppTabListSearch">Tabs durchsuchen</string>
+    <string name="AppTabListEmpty">keine Treffer</string>
     <string name="AppTabCloseOthers">andere Tabs schließen</string>
     <string name="AppTabCloseToRight">Tabs rechts schließen</string>
 

@@ -101,6 +101,8 @@ PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
     <string name="AppSettingsChrome">navigateur web intégré</string>
     <string name="AppSettingsChromeAcceleration">Utiliser l'accélération matérielle</string>
     <string name="AppSettingsChromeAccelerationRestart">Redémarrage nécessaire en cas de modification</string>
+    <string name="AppSettingsChromeIgnoreGpuBlocklist">ignorer la liste de blocage GPU</string>
+    <string name="AppSettingsChromeIgnoreGpuBlocklistHint">Peut nettement accélérer l'affichage sur les anciennes puces graphiques. À désactiver en cas d'erreurs d'affichage.</string>
 
     <string name="AppSettingsItemAdd">ajouter</string>
     <string name="AppSettingsItemEdit">modifier</string>
