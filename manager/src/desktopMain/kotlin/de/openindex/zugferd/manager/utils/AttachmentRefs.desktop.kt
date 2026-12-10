@@ -144,6 +144,33 @@ private fun findXmlBinary(xml: ByteArray, location: AttachmentLocation.XmlBinary
     return null
 }
 
+/** A Base64 binary object of the invoice XML: its position in document order, `filename`, size and hash. */
+internal class XmlBinaryInfo(val index: Int, val fileName: String?, val size: Int, val contentHash: Int)
+
+/** Every decodable Base64 binary object in [xml], in document order. */
+internal fun xmlBinaryObjects(xml: ByteArray): List<XmlBinaryInfo> {
+    val factory = XMLInputFactory.newFactory().apply {
+        setProperty(XMLInputFactory.SUPPORT_DTD, false)
+        setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false)
+        setProperty(XMLInputFactory.IS_NAMESPACE_AWARE, true)
+    }
+    val reader = factory.createXMLStreamReader(xml.inputStream())
+    val result = ArrayList<XmlBinaryInfo>()
+    try {
+        var index = 0
+        while (reader.hasNext()) {
+            if (reader.next() != XMLStreamConstants.START_ELEMENT || reader.localName !in BINARY_OBJECT_NAMES) continue
+            val fileName = reader.getAttributeValue(null, "filename")
+            val current = index++
+            val bytes = decodeBase64(reader.elementText) ?: continue
+            if (bytes.isNotEmpty()) result += XmlBinaryInfo(current, fileName, bytes.size, bytes.contentHashCode())
+        }
+    } finally {
+        reader.close()
+    }
+    return result
+}
+
 private fun decodeBase64(text: String): ByteArray? {
     val compact = StringBuilder(text.length)
     for (c in text) if (!c.isWhitespace()) compact.append(c)

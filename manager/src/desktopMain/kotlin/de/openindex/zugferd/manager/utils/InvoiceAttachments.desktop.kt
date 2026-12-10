@@ -201,11 +201,46 @@ internal fun linkAttachments(doc: Document, source: InvoiceSource) {
         linkedContent += data.contentId
     }
 
+    linkDataUrlAttachments(doc, source, linkedContent)
+
     // Download links whose data div couldn't be identified at all.
     for (link in doc.select("a[onclick*=downloadData]")) markMissing(link)
 
     val unlinked = embedded.filter { !it.used && it.data.contentId !in linkedContent }
     if (unlinked.isNotEmpty()) appendEmbeddedFiles(doc, unlinked, source)
+}
+
+/**
+ * Mustang's CII layout renders each attachment inside the XML as a download link with a
+ * `data:` URL (`<a class="att" download=… href="data:…;base64,…">`). Each link is matched by
+ * size and hash to its binary object in the XML and rewired to a reference, which keeps the
+ * Base64 payload out of the page.
+ */
+private fun linkDataUrlAttachments(doc: Document, source: InvoiceSource, linkedContent: MutableSet<String>) {
+    val links = doc.select("a[href^=data:]")
+    if (links.isEmpty()) return
+    val binaries = source.xml?.let { xmlBinaryObjects(it.toByteArray(Charsets.UTF_8)) }.orEmpty().toMutableList()
+
+    for (link in links) {
+        val href = link.attr("href")
+        val bytes = decodeBase64OrNull(href.substringAfter("base64,", "")) ?: continue
+        val hash = bytes.contentHashCode()
+        val binary = binaries.firstOrNull { it.size == bytes.size && it.contentHash == hash }
+        if (binary == null) {
+            APP_LOGGER.warn("Anhang '${link.attr("download")}' nicht in der Rechnungs-XML gefunden.")
+            markMissing(link)
+            continue
+        }
+        binaries.remove(binary)
+
+        val declaredMime = href.removePrefix("data:").substringBefore(';').substringBefore(',')
+        val name = withExtension(link.attr("download").ifEmpty { binary.fileName ?: "Anhang_${binary.index + 1}" }, declaredMime)
+        val data = AttachmentData(AttachmentLocation.XmlBinary(binary.index, binary.fileName), binary.size, binary.contentHash)
+        val key = registerAttachment(source.refTo(name, mimeTypeFor(name, declaredMime), data))
+        link.attr("href", attachmentUrl(key))
+        link.removeAttr("download")
+        linkedContent += data.contentId
+    }
 }
 
 private fun InvoiceSource.refTo(name: String, mimeType: String, data: AttachmentData) = AttachmentRef(

@@ -76,11 +76,7 @@ fun PDDocument.removeEmbeddedFiles(): PDDocument {
  * Maps the application's current language to the language of Mustang's visualization templates.
  */
 private fun getVisualizerLanguage(): ZUGFeRDVisualizer.Language =
-    when (getCurrentLanguage()) {
-        Language.DE -> ZUGFeRDVisualizer.Language.DE
-        Language.EN -> ZUGFeRDVisualizer.Language.EN
-        Language.FR -> ZUGFeRDVisualizer.Language.FR
-    }
+    getCurrentLanguage().toVisualizerLanguage()
 
 /**
  * Renders [xml] to [target] via Mustang's own ZUGFeRDVisualizer PDF template — a paginated
