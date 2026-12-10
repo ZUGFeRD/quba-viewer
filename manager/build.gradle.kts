@@ -358,7 +358,7 @@ compose.desktop {
                 //"jdk.sctp", // Defines the JDK-specific API for SCTP.
                 //"jdk.security.auth", // Provides implementations of the javax.security.auth.* interfaces and various authentication modules.
                 //"jdk.security.jgss", // Defines JDK extensions to the GSS-API and an implementation of the SASL GSSAPI mechanism.
-                //"jdk.xml.dom", // Defines the subset of the W3C Document Object Model (DOM) API that is not part of the Java SE API.
+                "jdk.xml.dom", // Defines the subset of the W3C Document Object Model (DOM) API that is not part of the Java SE API. Needed by FOP/Batik for Mustang's PDF output (org.w3c.dom.css), since Mustang 2.27.
                 //"jdk.zipfs", // Provides the implementation of the Zip file system provider.
 
                 //
