@@ -9,7 +9,7 @@ import kotlin.io.path.isExecutable
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
 
-project.group = "de.openindex.zugferd"
+project.group = "org.quba.viewer"
 project.version = libs.versions.application.version.get()
 
 val applicationPackageName = "Quba"
@@ -280,7 +280,7 @@ compose.desktop {
             packageName = applicationPackageName
             //packageVersion = project.version.toString()
             vendor = "Mustangproject"
-            copyright = "© $copyrightYear Andreas Rudolph, OpenIndex and Mustangproject contributors. Licensed under the Apache License 2.0."
+            copyright = "© $copyrightYear Andreas Rudolph, OpenIndex and Mustangproject contributors (Quba-Viewer). Licensed under the Apache License 2.0."
             description = "A desktop application for creating and validating e-invoices."
             licenseFile = rootProject.file("LICENSE.txt")
 
@@ -378,9 +378,9 @@ compose.desktop {
             linux {
                 appCategory = "misc"
                 appRelease = libs.versions.application.revision.get()
-                menuGroup = "OpenIndex-ZUGFeRD"
-                installationPath = "/opt/OpenIndex-${applicationPackageName}"
-                debMaintainer = "andy@openindex.de"
+                menuGroup = "ZUGFeRD"
+                installationPath = "/opt/${applicationPackageName}"
+                debMaintainer = "info@quba-viewer.org"
                 rpmLicenseType = "Apache-2.0"
                 packageVersion = project.version.toString()
                 iconFile.set(rootProject.layout.projectDirectory.dir("share").dir("icons").file("application.png"))

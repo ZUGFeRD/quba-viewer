@@ -17,7 +17,7 @@ Based on OpenIndex ZUGFeRD-Manager.
 |     |                                                                                                                            | [RPM-Installer](https://quba-viewer.org/files/Quba-2.1.0-linux-x64.rpm)<br>(x86_64)    |
 |                                                                                                                                          |                                                                                                                                              | [TAR.GZ-Archiv](https://quba-viewer.org/files/Quba-2.1.0-linux-x64.tar.gz)<br>(x86_64) |
 
-Ältere Versionen sind in der [Release-Übersicht](https://github.com/ZUGFeRD/quba-viewer/releases) zu finden.Neues in 2.1 steht in [releases/RELEASE_QUBA_2.1.md](releases/RELEASE_QUBA_2.1.md).
+Ältere Versionen sind in der [Release-Übersicht](https://github.com/ZUGFeRD/quba-viewer/releases) zu finden. Neues in 2.1 steht in [releases/RELEASE_QUBA_2.1.md](releases/RELEASE_QUBA_2.1.md).
 
 
 ## Zielgruppe

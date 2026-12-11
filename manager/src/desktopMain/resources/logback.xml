@@ -9,7 +9,7 @@
         </encoder>
     </appender>
 
-    <logger name="de.openindex.zugferd" level="DEBUG"/>
+    <logger name="org.mustangproject.quba" level="DEBUG"/>
     <root level="WARN">
         <appender-ref ref="STDOUT"/>
     </root>

@@ -26,7 +26,7 @@
         </rollingPolicy>
     </appender>
 
-    <logger name="de.openindex.zugferd" level="INFO"/>
+    <logger name="org.mustangproject.quba" level="INFO"/>
     <logger name="me.friwi.jcefmaven.impl.progress" level="INFO"/>
 
     <root level="WARN">

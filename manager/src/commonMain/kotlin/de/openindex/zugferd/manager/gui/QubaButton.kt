@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2024-2025 Andreas Rudolph <andy@openindex.de>.
+ * Copyright (c) 2025-2026 Mustangproject contributors (Quba-Viewer).
  * Licensed under the Apache License, Version 2.0.
  */
 
