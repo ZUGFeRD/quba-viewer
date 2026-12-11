@@ -20,10 +20,10 @@ package de.openindex.zugferd.manager.utils
 import de.openindex.zugferd.manager.APP_LOGGER
 import de.openindex.zugferd.manager.AppSection
 import de.openindex.zugferd.manager.sections.VisualsSectionState
-import de.openindex.zugferd.quba.generated.resources.AppExportPdfFailed
-import de.openindex.zugferd.quba.generated.resources.AppExportSaved
-import de.openindex.zugferd.quba.generated.resources.AppSaveAs
-import de.openindex.zugferd.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.AppExportPdfFailed
+import org.quba.viewer.quba.generated.resources.AppExportSaved
+import org.quba.viewer.quba.generated.resources.AppSaveAs
+import org.quba.viewer.quba.generated.resources.Res
 import io.github.vinceglb.filekit.core.FileKit
 import io.github.vinceglb.filekit.core.FileKitPlatformSettings
 import kotlinx.coroutines.CoroutineScope

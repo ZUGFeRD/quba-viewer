@@ -53,11 +53,11 @@ import de.openindex.zugferd.manager.utils.loadProducts
 import de.openindex.zugferd.manager.utils.loadRecipients
 import de.openindex.zugferd.manager.utils.loadSenders
 import de.openindex.zugferd.manager.utils.setCurrentLanguage
-import de.openindex.zugferd.quba.generated.resources.AppSidebarCheck
-import de.openindex.zugferd.quba.generated.resources.AppSidebarCreate
-import de.openindex.zugferd.quba.generated.resources.AppSidebarNewVisualisation
-import de.openindex.zugferd.quba.generated.resources.AppSidebarSettings
-import de.openindex.zugferd.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.AppSidebarCheck
+import org.quba.viewer.quba.generated.resources.AppSidebarCreate
+import org.quba.viewer.quba.generated.resources.AppSidebarNewVisualisation
+import org.quba.viewer.quba.generated.resources.AppSidebarSettings
+import org.quba.viewer.quba.generated.resources.Res
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 

@@ -24,8 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Window
-import de.openindex.zugferd.quba.generated.resources.Res
-import de.openindex.zugferd.quba.generated.resources.ic_app_logo
+import org.quba.viewer.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.ic_app_logo
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState

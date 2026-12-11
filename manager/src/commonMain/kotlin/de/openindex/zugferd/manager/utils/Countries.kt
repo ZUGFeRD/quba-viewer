@@ -17,8 +17,8 @@
 
 package de.openindex.zugferd.manager.utils
 
-import de.openindex.zugferd.quba.generated.resources.Res
-import de.openindex.zugferd.quba.generated.resources.allStringResources
+import org.quba.viewer.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.allStringResources
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 
 expect fun getCountryCodes(): List<String>

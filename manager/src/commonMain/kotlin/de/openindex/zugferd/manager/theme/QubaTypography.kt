@@ -14,14 +14,14 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import de.openindex.zugferd.quba.generated.resources.Res
-import de.openindex.zugferd.quba.generated.resources.geist_bold
-import de.openindex.zugferd.quba.generated.resources.geist_light
-import de.openindex.zugferd.quba.generated.resources.geist_medium
-import de.openindex.zugferd.quba.generated.resources.geist_mono_medium
-import de.openindex.zugferd.quba.generated.resources.geist_mono_regular
-import de.openindex.zugferd.quba.generated.resources.geist_regular
-import de.openindex.zugferd.quba.generated.resources.geist_semibold
+import org.quba.viewer.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.geist_bold
+import org.quba.viewer.quba.generated.resources.geist_light
+import org.quba.viewer.quba.generated.resources.geist_medium
+import org.quba.viewer.quba.generated.resources.geist_mono_medium
+import org.quba.viewer.quba.generated.resources.geist_mono_regular
+import org.quba.viewer.quba.generated.resources.geist_regular
+import org.quba.viewer.quba.generated.resources.geist_semibold
 import org.jetbrains.compose.resources.Font
 
 // ─────────────────────────────────────────────────────────────────────────────

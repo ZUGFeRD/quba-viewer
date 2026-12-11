@@ -20,8 +20,8 @@ package de.openindex.zugferd.manager.gui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import de.openindex.zugferd.manager.model.UnitOfMeasurement
-import de.openindex.zugferd.quba.generated.resources.Res
-import de.openindex.zugferd.quba.generated.resources.UnitOfMeasurement
+import org.quba.viewer.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.UnitOfMeasurement
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 

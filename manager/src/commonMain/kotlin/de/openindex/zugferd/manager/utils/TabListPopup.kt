@@ -17,11 +17,11 @@
 
 package de.openindex.zugferd.manager.utils
 
-import de.openindex.zugferd.quba.generated.resources.AppTabClose
-import de.openindex.zugferd.quba.generated.resources.AppTabListEmpty
-import de.openindex.zugferd.quba.generated.resources.AppTabListSearch
-import de.openindex.zugferd.quba.generated.resources.AppTabListTitle
-import de.openindex.zugferd.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.AppTabClose
+import org.quba.viewer.quba.generated.resources.AppTabListEmpty
+import org.quba.viewer.quba.generated.resources.AppTabListSearch
+import org.quba.viewer.quba.generated.resources.AppTabListTitle
+import org.quba.viewer.quba.generated.resources.Res
 import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Font

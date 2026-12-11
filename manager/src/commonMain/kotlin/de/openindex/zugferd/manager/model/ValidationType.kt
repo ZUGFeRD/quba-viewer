@@ -18,10 +18,10 @@
 package de.openindex.zugferd.manager.model
 
 import de.openindex.zugferd.manager.utils.getString
-import de.openindex.zugferd.quba.generated.resources.Res
-import de.openindex.zugferd.quba.generated.resources.ValidationType_OTHER
-import de.openindex.zugferd.quba.generated.resources.ValidationType_PDF
-import de.openindex.zugferd.quba.generated.resources.ValidationType_XML
+import org.quba.viewer.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.ValidationType_OTHER
+import org.quba.viewer.quba.generated.resources.ValidationType_PDF
+import org.quba.viewer.quba.generated.resources.ValidationType_XML
 import org.jetbrains.compose.resources.StringResource
 
 enum class ValidationType(val title: StringResource) {

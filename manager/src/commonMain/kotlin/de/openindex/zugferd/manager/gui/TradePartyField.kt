@@ -42,8 +42,8 @@ import de.openindex.zugferd.manager.utils.getSystemCountryCode
 import de.openindex.zugferd.manager.utils.stringResource
 import de.openindex.zugferd.manager.utils.title
 import de.openindex.zugferd.manager.utils.translate
-import de.openindex.zugferd.quba.generated.resources.AppTradePartyFieldHint
-import de.openindex.zugferd.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.AppTradePartyFieldHint
+import org.quba.viewer.quba.generated.resources.Res
 import org.jetbrains.compose.resources.Resource
 
 @Composable

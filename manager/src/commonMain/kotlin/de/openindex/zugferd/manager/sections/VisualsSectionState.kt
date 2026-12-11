@@ -29,8 +29,8 @@ import de.openindex.zugferd.manager.utils.directory
 import de.openindex.zugferd.manager.utils.getString
 import de.openindex.zugferd.manager.utils.title
 import de.openindex.zugferd.manager.utils.trimToNull
-import de.openindex.zugferd.quba.generated.resources.AppSelectFile
-import de.openindex.zugferd.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.AppSelectFile
+import org.quba.viewer.quba.generated.resources.Res
 import io.github.vinceglb.filekit.core.FileKit
 import io.github.vinceglb.filekit.core.PickerMode
 import io.github.vinceglb.filekit.core.PickerType

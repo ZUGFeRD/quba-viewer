@@ -24,11 +24,11 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import de.openindex.zugferd.manager.utils.getString
-import de.openindex.zugferd.quba.generated.resources.Res
-import de.openindex.zugferd.quba.generated.resources.ValidationSeverity_ERROR
-import de.openindex.zugferd.quba.generated.resources.ValidationSeverity_FATAL
-import de.openindex.zugferd.quba.generated.resources.ValidationSeverity_NOTICE
-import de.openindex.zugferd.quba.generated.resources.ValidationSeverity_WARNING
+import org.quba.viewer.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.ValidationSeverity_ERROR
+import org.quba.viewer.quba.generated.resources.ValidationSeverity_FATAL
+import org.quba.viewer.quba.generated.resources.ValidationSeverity_NOTICE
+import org.quba.viewer.quba.generated.resources.ValidationSeverity_WARNING
 import org.jetbrains.compose.resources.StringResource
 
 enum class ValidationSeverity(

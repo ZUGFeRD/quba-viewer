@@ -46,10 +46,10 @@ import de.openindex.zugferd.manager.LocalAppState
 import de.openindex.zugferd.manager.model.Product
 import de.openindex.zugferd.manager.model.TradeParty
 import de.openindex.zugferd.manager.utils.trimToNull
-import de.openindex.zugferd.quba.generated.resources.AppSettingsItemAdd
-import de.openindex.zugferd.quba.generated.resources.AppSettingsItemEdit
-import de.openindex.zugferd.quba.generated.resources.AppSettingsItemRemove
-import de.openindex.zugferd.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.AppSettingsItemAdd
+import org.quba.viewer.quba.generated.resources.AppSettingsItemEdit
+import org.quba.viewer.quba.generated.resources.AppSettingsItemRemove
+import org.quba.viewer.quba.generated.resources.Res
 
 interface ItemSettingsContext {
     fun closeDialog()

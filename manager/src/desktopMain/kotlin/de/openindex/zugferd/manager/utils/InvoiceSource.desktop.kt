@@ -18,8 +18,8 @@
 package de.openindex.zugferd.manager.utils
 
 import de.openindex.zugferd.manager.APP_LOGGER
-import de.openindex.zugferd.quba.generated.resources.AppVisualisationHtmlUnavailable
-import de.openindex.zugferd.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.AppVisualisationHtmlUnavailable
+import org.quba.viewer.quba.generated.resources.Res
 import io.github.vinceglb.filekit.core.PlatformFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay

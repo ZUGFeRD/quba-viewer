@@ -40,8 +40,8 @@ import de.openindex.zugferd.manager.theme.LocalQubaTypography
 import de.openindex.zugferd.manager.utils.showTabListPopup
 import de.openindex.zugferd.manager.utils.stringResource
 import de.openindex.zugferd.manager.utils.title
-import de.openindex.zugferd.quba.generated.resources.AppTabListTitle
-import de.openindex.zugferd.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.AppTabListTitle
+import org.quba.viewer.quba.generated.resources.Res
 import java.awt.MouseInfo
 
 /**

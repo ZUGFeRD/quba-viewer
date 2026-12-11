@@ -63,8 +63,8 @@ import de.openindex.zugferd.manager.theme.LocalQubaColors
 import de.openindex.zugferd.manager.theme.LocalQubaTypography
 import de.openindex.zugferd.manager.theme.QubaColorScheme
 import de.openindex.zugferd.manager.utils.stringResource
-import de.openindex.zugferd.quba.generated.resources.AppXmlViewerCopyAll
-import de.openindex.zugferd.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.AppXmlViewerCopyAll
+import org.quba.viewer.quba.generated.resources.Res
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

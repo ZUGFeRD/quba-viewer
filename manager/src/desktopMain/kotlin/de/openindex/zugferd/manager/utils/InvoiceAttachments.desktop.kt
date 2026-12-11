@@ -18,11 +18,11 @@
 package de.openindex.zugferd.manager.utils
 
 import de.openindex.zugferd.manager.APP_LOGGER
-import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentEmbeddedFiles
-import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentFile
-import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentMissing
-import de.openindex.zugferd.quba.generated.resources.AppVisualisationAttachmentOpen
-import de.openindex.zugferd.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.AppVisualisationAttachmentEmbeddedFiles
+import org.quba.viewer.quba.generated.resources.AppVisualisationAttachmentFile
+import org.quba.viewer.quba.generated.resources.AppVisualisationAttachmentMissing
+import org.quba.viewer.quba.generated.resources.AppVisualisationAttachmentOpen
+import org.quba.viewer.quba.generated.resources.Res
 import kotlinx.coroutines.runBlocking
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element

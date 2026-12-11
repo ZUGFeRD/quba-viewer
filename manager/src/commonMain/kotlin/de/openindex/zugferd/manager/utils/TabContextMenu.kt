@@ -17,10 +17,10 @@
 
 package de.openindex.zugferd.manager.utils
 
-import de.openindex.zugferd.quba.generated.resources.AppTabCloseMenu
-import de.openindex.zugferd.quba.generated.resources.AppTabCloseOthers
-import de.openindex.zugferd.quba.generated.resources.AppTabCloseToRight
-import de.openindex.zugferd.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.AppTabCloseMenu
+import org.quba.viewer.quba.generated.resources.AppTabCloseOthers
+import org.quba.viewer.quba.generated.resources.AppTabCloseToRight
+import org.quba.viewer.quba.generated.resources.Res
 import java.awt.KeyboardFocusManager
 import javax.swing.JMenuItem
 import javax.swing.JPopupMenu

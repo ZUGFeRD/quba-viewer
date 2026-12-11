@@ -23,11 +23,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import de.openindex.zugferd.quba.generated.resources.Res
-import de.openindex.zugferd.quba.generated.resources.inter_bold
-import de.openindex.zugferd.quba.generated.resources.inter_medium
-import de.openindex.zugferd.quba.generated.resources.inter_regular
-import de.openindex.zugferd.quba.generated.resources.inter_semibold
+import org.quba.viewer.quba.generated.resources.Res
+import org.quba.viewer.quba.generated.resources.inter_bold
+import org.quba.viewer.quba.generated.resources.inter_medium
+import org.quba.viewer.quba.generated.resources.inter_regular
+import org.quba.viewer.quba.generated.resources.inter_semibold
 import org.jetbrains.compose.resources.Font
 
 /**
