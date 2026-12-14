@@ -78,7 +78,7 @@ The application is written in [Kotlin / JVM](https://kotlinlang.org/) using [Com
 
 
 <details>
-<summary>2.1.0 xx.xx.xxxx</summary> 
+<summary>2.1.0 12.12.2026</summary> 
 - #12 #192 #173
 - #172 visualization now follows the selected application language (also for the PDF export)
 - #192 be able to open from command line
