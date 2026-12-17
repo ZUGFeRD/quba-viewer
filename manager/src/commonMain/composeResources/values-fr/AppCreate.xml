@@ -62,6 +62,8 @@ PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
     <string name="AppCreateGeneralRecipientAdd">nouveau destinataire</string>
     <string name="AppCreateGeneralRecipientEdit">Modifier e destinataire</string>
     <string name="AppCreateGeneralInvoiceNumber">Numéro de facture</string>
+    <string name="AppCreateGeneralReferenceNumber">numéro de la facture référencée</string>
+    <string name="AppCreateGeneralReferenceDate">date de la facture référencée</string>
     <string name="AppCreateGeneralDeliveryDate">Date de livraison</string>
     <string name="AppCreateGeneralDeliveryDateStart">Début de la prestation</string>
     <string name="AppCreateGeneralDeliveryDateEnd">Fin de la prestation</string>

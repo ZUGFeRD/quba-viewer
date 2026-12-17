@@ -20,6 +20,7 @@ package de.openindex.zugferd.manager.sections
 import androidx.compose.runtime.mutableStateOf
 import de.openindex.zugferd.manager.AppState
 import de.openindex.zugferd.manager.model.Invoice
+import de.openindex.zugferd.manager.model.InvoiceType
 import de.openindex.zugferd.manager.model.Item
 import de.openindex.zugferd.manager.model.PaymentMethod
 import de.openindex.zugferd.manager.model.TradeParty
@@ -169,6 +170,21 @@ class CreateSectionState : SectionState() {
             _invoice.value = _invoice.value.copy(
                 currency = value
             )
+        }
+    var invoiceType: InvoiceType
+        get() = _invoice.value.type
+        set(value) {
+            _invoice.value = _invoice.value.copy(type = value)
+        }
+    var invoiceReferenceNumber: String?
+        get() = _invoice.value.referenceNumber
+        set(value) {
+            _invoice.value = _invoice.value.copy(referenceNumber = value)
+        }
+    var invoiceReferenceDate: LocalDate?
+        get() = _invoice.value.referenceDate
+        set(value) {
+            _invoice.value = _invoice.value.copy(referenceDate = value)
         }
     var invoiceNumber: String
         get() = _invoice.value.number

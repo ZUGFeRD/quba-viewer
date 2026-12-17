@@ -33,7 +33,10 @@ data class Invoice(
     @Suppress("PropertyName")
     val _paymentMethod: PaymentMethod = PaymentMethod.SEPA_CREDIT_TRANSFER,
 
+    val type: InvoiceType = InvoiceType.INVOICE,
     val number: String = "",
+    val referenceNumber: String? = null,
+    val referenceDate: LocalDate? = null,
     val issueDate: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
     val dueDate: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()).plus(DatePeriod(days = 14)),
     val deliveryDate: LocalDate? = null,

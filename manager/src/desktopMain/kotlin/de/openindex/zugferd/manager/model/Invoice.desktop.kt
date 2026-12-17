@@ -41,6 +41,7 @@ import java.nio.charset.StandardCharsets
 import java.text.DateFormat
 import java.util.Locale
 import org.mustangproject.Invoice as _Invoice
+import org.mustangproject.ReferencedDocument
 
 const val INVOICE_PROFILE = "EXTENDED"
 
@@ -50,6 +51,7 @@ private val DATE_FORMAT = DateFormat
 fun Invoice.build(method: PaymentMethod): _Invoice =
     _Invoice()
         .setCurrency(currency)
+        .setDocumentCode(type.code)
         .setNumber(number)
         .setIssueDate(issueDate.toJavaDate())
         .setDueDate(dueDate.toJavaDate())
@@ -126,6 +128,18 @@ fun Invoice.build(method: PaymentMethod): _Invoice =
             items
                 .mapNotNull { it.build() }
                 .forEach { invoice.addItem(it) }
+
+            invoice
+        }
+        .let { invoice ->
+            val number = referenceNumber?.trimToNull()
+            if (number != null) {
+                invoice.addInvoiceReferencedDocument(
+                    ReferencedDocument(number).also { doc ->
+                        referenceDate?.let { doc.setFormattedIssueDateTime(it.toJavaDate()) }
+                    }
+                )
+            }
 
             invoice
         }

@@ -62,6 +62,8 @@ PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
     <string name="AppCreateGeneralRecipientAdd">new recipient</string>
     <string name="AppCreateGeneralRecipientEdit">edit recipient</string>
     <string name="AppCreateGeneralInvoiceNumber">invoice number</string>
+    <string name="AppCreateGeneralReferenceNumber">referenced invoice number</string>
+    <string name="AppCreateGeneralReferenceDate">referenced invoice date</string>
     <string name="AppCreateGeneralDeliveryDate">delivery date</string>
     <string name="AppCreateGeneralDeliveryDateStart">delivery from</string>
     <string name="AppCreateGeneralDeliveryDateEnd">delivery to</string>
