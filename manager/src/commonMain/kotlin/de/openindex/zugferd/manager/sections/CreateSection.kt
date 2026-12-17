@@ -75,6 +75,7 @@ import de.openindex.zugferd.manager.gui.ActionButtonWithTooltip
 import de.openindex.zugferd.manager.gui.CurrencyField
 import de.openindex.zugferd.manager.gui.DateField
 import de.openindex.zugferd.manager.gui.DecimalField
+import de.openindex.zugferd.manager.gui.InvoiceTypeField
 import de.openindex.zugferd.manager.gui.Label
 import de.openindex.zugferd.manager.gui.NotificationBar
 import de.openindex.zugferd.manager.gui.PaymentMethodField
@@ -90,6 +91,7 @@ import de.openindex.zugferd.manager.gui.Tooltip
 import de.openindex.zugferd.manager.gui.TradePartyFieldWithAdd
 import de.openindex.zugferd.manager.gui.VerticalScrollBox
 import de.openindex.zugferd.manager.gui.XmlViewer
+import de.openindex.zugferd.manager.model.InvoiceType
 import de.openindex.zugferd.manager.model.Item
 import de.openindex.zugferd.manager.model.UnitOfMeasurement
 import de.openindex.zugferd.manager.utils.FALLBACK_CURRENCY
@@ -125,6 +127,8 @@ import org.quba.viewer.quba.generated.resources.AppCreateGeneralIssueDate
 import org.quba.viewer.quba.generated.resources.AppCreateGeneralRecipient
 import org.quba.viewer.quba.generated.resources.AppCreateGeneralRecipientAdd
 import org.quba.viewer.quba.generated.resources.AppCreateGeneralRecipientEdit
+import org.quba.viewer.quba.generated.resources.AppCreateGeneralReferenceDate
+import org.quba.viewer.quba.generated.resources.AppCreateGeneralReferenceNumber
 import org.quba.viewer.quba.generated.resources.AppCreateGeneralSender
 import org.quba.viewer.quba.generated.resources.AppCreateGeneralSenderAdd
 import org.quba.viewer.quba.generated.resources.AppCreateGeneralSenderEdit
@@ -627,6 +631,53 @@ private fun ColumnScope.GeneralForm(state: CreateSectionState) {
 
                 // HACK: Show hidden button to ensure equal width of input fields.
                 InvisibleButton()
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth(),
+            ) {
+                // Field for the invoice type.
+                InvoiceTypeField(
+                    value = state.invoiceType,
+                    requiredIndicator = true,
+                    onSelect = { state.invoiceType = it },
+                    modifier = Modifier
+                        .weight(0.5f, true),
+                )
+
+                if (state.invoiceType == InvoiceType.CREDIT_NOTE || state.invoiceType == InvoiceType.CORRECTED_INVOICE) {
+                    // Field for the referenced invoice number.
+                    TextField(
+                        label = Res.string.AppCreateGeneralReferenceNumber,
+                        value = state.invoiceReferenceNumber ?: "",
+                        onValueChange = { state.invoiceReferenceNumber = it },
+                        modifier = Modifier
+                            .weight(0.5f, true),
+                    )
+                }
+
+                // HACK: Show hidden button to ensure equal width of input fields.
+                InvisibleButton()
+            }
+
+            if (state.invoiceType == InvoiceType.CREDIT_NOTE || state.invoiceType == InvoiceType.CORRECTED_INVOICE) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                ) {
+                    // Field for the referenced invoice date.
+                    DateField(
+                        label = stringResource(Res.string.AppCreateGeneralReferenceDate).title(),
+                        value = state.invoiceReferenceDate,
+                        clearable = true,
+                        onValueChange = { state.invoiceReferenceDate = it },
+                        modifier = Modifier
+                            .weight(1f, true),
+                    )
+                }
             }
 
             Tooltip(
