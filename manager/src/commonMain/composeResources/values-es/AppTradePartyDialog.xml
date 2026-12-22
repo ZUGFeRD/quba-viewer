@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
+
+1. General notes about translation strings.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#strings
+
+2. Be aware, that plural definitions are language specific.
+   According to your language, you might need to set different quantity values.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#plurals
+
+3. Special handling of long translation texts:
+   - Line separators (\n and \r) are ignored. Multiple lines are combined to a single line seperated by a single space.
+   - Leading and trailing space is removed on each line.
+   - Empty lines are ignored.
+   - Use [br] to enforce a line break within a translation.
+
+4. Always use natural case shift for your language. The application decides, if single words or word groups are written
+   with a capital letter or not.
+
+5. Please do not reorder / rearrange the XML elements in this file and keep empty line intact.
+
+6. Make sure, that the XML files is saved in Unicode / UTF-8 charset.
+-->
+
+<resources>
+    <string name="AppTradePartyDialogGeneral">información general</string>
+    <string name="AppTradePartyDialogGeneralName">nombre</string>
+    <string name="AppTradePartyDialogGeneralStreet">calle</string>
+    <string name="AppTradePartyDialogGeneralAdditionalAddress">línea adicional de dirección</string>
+    <string name="AppTradePartyDialogGeneralZip">código postal</string>
+    <string name="AppTradePartyDialogGeneralLocation">ciudad</string>
+    <string name="AppTradePartyDialogGeneralCountry">país</string>
+    <string name="AppTradePartyDialogGeneralVatId">identificador de IVA</string>
+    <string name="AppTradePartyDialogGeneralTaxId">identificador fiscal</string>
+    <string name="AppTradePartyDialogGeneralRegisterNr">n.º de registro mercantil</string>
+    <string name="AppTradePartyDialogGeneralCustomerId">n.º de cliente</string>
+
+    <string name="AppTradePartyDialogContact">contacto</string>
+    <string name="AppTradePartyDialogContactName">persona de contacto</string>
+    <string name="AppTradePartyDialogContactStreet">calle</string>
+    <string name="AppTradePartyDialogContactZip">código postal</string>
+    <string name="AppTradePartyDialogContactLocation">ciudad</string>
+    <string name="AppTradePartyDialogContactCountry">país</string>
+    <string name="AppTradePartyDialogContactEmail">correo electrónico</string>
+    <string name="AppTradePartyDialogContactPhone">teléfono</string>
+    <string name="AppTradePartyDialogContactFax">fax</string>
+
+    <string name="AppTradePartyDialogAccount">datos bancarios</string>
+    <string name="AppTradePartyDialogAccountName">titular de la cuenta</string>
+    <string name="AppTradePartyDialogAccountIBAN">IBAN</string>
+    <string name="AppTradePartyDialogAccountBIC">BIC</string>
+    <string name="AppTradePartyDialogAccountCreditorReferenceId">identificador SEPA</string>
+    <string name="AppTradePartyDialogAccountDirectDebitMandateId">mandato SEPA</string>
+    <string name="AppTradePartyDialogAccountPreferredPaymentMethod">método de pago preferido</string>
+
+    <string name="AppTradePartyDialogNotes">notas</string>
+    <string name="AppTradePartyDialogNotesDescription">descripción</string>
+    <string name="AppTradePartyDialogNotesImprint">información legal</string>
+    <string name="AppTradePartyDialogNotesImprintInfo">
+        Información adicional de la empresa, tipo «membrete».[br]
+        Por ejemplo: denominación legal completa, forma jurídica, accionistas, consejo de administración, registro mercantil, juzgado del registro, etc.
+    </string>
+
+    <string name="AppTradePartyDialogSubmit">aplicar</string>
+    <string name="AppTradePartyDialogCancel">cancelar</string>
+    <string name="AppTradePartyDialogSavePermanently">guardar de forma permanente</string>
+</resources>

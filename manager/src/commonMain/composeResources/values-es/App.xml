@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
+
+1. General notes about translation strings.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#strings
+
+2. Be aware, that plural definitions are language specific.
+   According to your language, you might need to set different quantity values.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#plurals
+
+3. Special handling of long translation texts:
+   - Line separators (\n and \r) are ignored. Multiple lines are combined to a single line seperated by a single space.
+   - Leading and trailing space is removed on each line.
+   - Empty lines are ignored.
+   - Use [br] to enforce a line break within a translation.
+
+4. Always use natural case shift for your language. The application decides, if single words or word groups are written
+   with a capital letter or not.
+
+5. Please do not reorder / rearrange the XML elements in this file and keep empty line intact.
+
+6. Make sure, that the XML files is saved in Unicode / UTF-8 charset.
+-->
+
+<resources>
+    <string name="AppSidebarCreate">crear</string>
+    <string name="AppSidebarCheck">comprobar</string>
+    <string name="AppSidebarSettings">opciones</string>
+    <string name="AppSidebarNewVisualisation">Visualización</string>
+    <string name="AppSidebarQuit">salir</string>
+    <string name="AppSidebarCollapse">contraer</string>
+    <string name="AppSidebarExpand">expandir</string>
+
+    <string name="AppMoreActions">más acciones</string>
+
+    <string name="AppTradePartyFieldHint">Use + para añadir una entrada nueva.</string>
+    <string name="AppTradePartyDialogGeneralTaxHint">* Se requiere al menos uno de los dos.</string>
+
+    <string name="AppPricePerUnit">%1$s por %2$s</string>
+
+    <string name="AppSelectFile">seleccionar archivo</string>
+    <string name="AppSelectFiles">seleccionar archivos</string>
+    <string name="AppOpenFurtherFile">abrir otro archivo</string>
+    <string name="AppOpenInCheck">abrir en comprobación</string>
+    <string name="AppOpenInVisualisation">abrir en visualización</string>
+    <string name="AppClearSelection">borrar selección</string>
+    <string name="AppSaveAs">guardar como…</string>
+
+    <string name="AppTabNew">pestaña nueva</string>
+    <string name="AppTabClose">cerrar pestaña</string>
+    <string name="AppTabCloseMenu">cerrar</string>
+    <string name="AppTabListTitle">archivos abiertos</string>
+    <string name="AppTabListSearch">buscar pestañas</string>
+    <string name="AppTabListEmpty">sin coincidencias</string>
+    <string name="AppTabCloseOthers">cerrar las demás pestañas</string>
+    <string name="AppTabCloseToRight">cerrar las pestañas de la derecha</string>
+
+    <string name="AppSearch">buscar</string>
+    <string name="AppSearchTooltip">buscar (Ctrl+F) — Enter: coincidencia siguiente · Esc: cerrar</string>
+    <string name="AppSearchNext">coincidencia siguiente</string>
+    <string name="AppSearchClose">cerrar búsqueda</string>
+
+    <string name="AppThemeLight">claro</string>
+    <string name="AppThemeAuto">automático</string>
+    <string name="AppThemeDark">oscuro</string>
+    <string name="AppThemeSwitch">cambiar tema</string>
+</resources>

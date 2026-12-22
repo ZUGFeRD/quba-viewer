@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
+
+1. General notes about translation strings.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#strings
+
+2. Be aware, that plural definitions are language specific.
+   According to your language, you might need to set different quantity values.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#plurals
+
+3. Special handling of long translation texts:
+   - Line separators (\n and \r) are ignored. Multiple lines are combined to a single line seperated by a single space.
+   - Leading and trailing space is removed on each line.
+   - Empty lines are ignored.
+   - Use [br] to enforce a line break within a translation.
+
+4. Always use natural case shift for your language. The application decides, if single words or word groups are written
+   with a capital letter or not.
+
+5. Please do not reorder / rearrange the XML elements in this file and keep empty line intact.
+
+6. Make sure, that the XML files is saved in Unicode / UTF-8 charset.
+-->
+
+<resources>
+    <string name="AppSettings">configurações do aplicativo</string>
+
+    <string name="AppSettingsGeneral">configurações gerais</string>
+    <string name="AppSettingsGeneralInfo">
+        Esses padrões são usados automaticamente em alguns formulários, para não precisarem ser informados toda vez.
+    </string>
+    <string name="AppSettingsGeneralLanguage">idioma do aplicativo</string>
+    <string name="AppSettingsGeneralCountry">país padrão</string>
+    <string name="AppSettingsGeneralVat">imposto padrão em %</string>
+    <string name="AppSettingsGeneralCurrency">moeda padrão</string>
+
+    <string name="AppSettingsSender">emitente da fatura</string>
+    <string name="AppSettingsSenderInfo">
+        Os dados padrão do emitente podem ser informados aqui, para não precisarem ser informados toda vez.
+    </string>
+    <string name="AppSettingsSenderAdd">adicionar emitente</string>
+    <string name="AppSettingsSenderEdit">editar emitente</string>
+    <string name="AppSettingsSenderImport">importar emitente</string>
+    <string name="AppSettingsSenderImportSelectFile">selecionar arquivo para importação</string>
+    <string name="AppSettingsSenderExport">exportar emitente</string>
+    <string name="AppSettingsSenderExportFileName">emitente-da-fatura</string>
+    <string name="AppSettingsSenderRemoveAll">excluir todos os emitentes</string>
+    <string name="AppSettingsSenderRemoveAllConfirm">Deseja realmente excluir todos os emitentes?</string>
+
+    <string name="AppSettingsRecipient">destinatário da fatura</string>
+    <string name="AppSettingsRecipientInfo">
+        Os dados padrão do destinatário podem ser informados aqui, para não precisarem ser informados toda vez.
+    </string>
+    <string name="AppSettingsRecipientAdd">adicionar destinatário</string>
+    <string name="AppSettingsRecipientEdit">editar destinatário</string>
+    <string name="AppSettingsRecipientImport">importar destinatário</string>
+    <string name="AppSettingsRecipientImportSelectFile">selecionar arquivo para importar</string>
+    <string name="AppSettingsRecipientExport">exportar destinatário</string>
+    <string name="AppSettingsRecipientExportFileName">destinatarios-da-fatura</string>
+    <string name="AppSettingsRecipientRemoveAll">excluir todos os destinatários</string>
+    <string name="AppSettingsRecipientRemoveAllConfirm">Deseja realmente excluir todos os destinatários?</string>
+
+    <string name="AppSettingsProduct">itens da fatura</string>
+    <string name="AppSettingsProductInfo">
+        Os itens padrão podem ser informados aqui, para não precisarem ser informados toda vez.
+    </string>
+    <string name="AppSettingsProductAdd">adicionar item</string>
+    <string name="AppSettingsProductEdit">editar item</string>
+    <string name="AppSettingsProductImport">importar item</string>
+    <string name="AppSettingsProductImportSelectFile">selecionar arquivo para importar</string>
+    <string name="AppSettingsProductExport">exportar item</string>
+    <string name="AppSettingsProductExportFileName">itens-da-fatura</string>
+    <string name="AppSettingsProductRemoveAll">excluir todos os itens</string>
+    <string name="AppSettingsProductRemoveAllConfirm">Deseja realmente excluir todos os itens?</string>
+
+    <string name="AppSettingsTheme">opções de exibição</string>
+    <string name="AppSettingsThemeAuto">automático</string>
+    <string name="AppSettingsThemeLight">claro</string>
+    <string name="AppSettingsThemeDark">escuro</string>
+
+    <string name="AppSettingsCreate">geração de faturas eletrônicas</string>
+    <string name="AppSettingsCreatePdfAutoConvert">
+        Converter automaticamente arquivos não compatíveis para PDF/A-3.
+    </string>
+    <string name="AppSettingsCreatePdfAutoConvertExperimental">recurso experimental</string>
+    <string name="AppSettingsCreatePdfAutoConvertWarning">
+        A conversão automática de arquivos PDF para PDF/A-3 pode causar erros nas faturas eletrônicas criadas.
+        O ideal é exportar diretamente do seu software de escritório para um arquivo PDF/A-1 ou A-3.
+        Valide o resultado em PDF/A depois da conversão.
+    </string>
+    <string name="AppSettingsCreatePdfRemoveAttachments">
+        Remover arquivos incorporados dos arquivos PDF.
+    </string>
+    <string name="AppSettingsCreatePdfRemoveAttachmentsExperimental">recurso experimental</string>
+    <string name="AppSettingsCreatePdfRemoveAttachmentsWarning">
+        Se houver arquivos adicionais incorporados em um arquivo PDF, eles podem ser removidos automaticamente ao criar
+        uma fatura eletrônica. Isso pode evitar problemas na validação, mas também pode causar outros problemas.
+        Valide as faturas eletrônicas criadas depois de ativar esta opção.
+    </string>
+
+    <string name="AppSettingsChrome">navegador web integrado</string>
+    <string name="AppSettingsChromeAcceleration">usar aceleração de hardware</string>
+    <string name="AppSettingsChromeAccelerationRestart">é necessário reiniciar após a alteração</string>
+    <string name="AppSettingsChromeIgnoreGpuBlocklist">ignorar a lista de bloqueio da GPU</string>
+    <string name="AppSettingsChromeIgnoreGpuBlocklistHint">Pode acelerar consideravelmente a exibição em chips gráficos mais antigos. Desative novamente se a exibição apresentar erros.</string>
+
+    <string name="AppSettingsItemAdd">adicionar</string>
+    <string name="AppSettingsItemEdit">editar</string>
+    <string name="AppSettingsItemRemove">remover</string>
+
+    <string name="AppSettingsSectionInfo">Mostrar / ocultar mais informações.</string>
+    <string name="AppSettingsSectionMore">Mostrar mais ações.</string>
+
+    <string name="AppSettingsGroupWorkspace">área de trabalho</string>
+    <string name="AppSettingsGroupContacts">contatos</string>
+    <string name="AppSettingsGroupInvoice">fatura eletrônica</string>
+</resources>

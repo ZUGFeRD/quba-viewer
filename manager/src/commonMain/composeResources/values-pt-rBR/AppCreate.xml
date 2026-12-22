@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
+
+1. General notes about translation strings.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#strings
+
+2. Be aware, that plural definitions are language specific.
+   According to your language, you might need to set different quantity values.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#plurals
+
+3. Special handling of long translation texts:
+   - Line separators (\n and \r) are ignored. Multiple lines are combined to a single line seperated by a single space.
+   - Leading and trailing space is removed on each line.
+   - Empty lines are ignored.
+   - Use [br] to enforce a line break within a translation.
+
+4. Always use natural case shift for your language. The application decides, if single words or word groups are written
+   with a capital letter or not.
+
+5. Please do not reorder / rearrange the XML elements in this file and keep empty line intact.
+
+6. Make sure, that the XML files is saved in Unicode / UTF-8 charset.
+-->
+
+<resources>
+    <string name="AppCreate">Criar fatura eletrônica a partir de “%1$s”.</string>
+
+    <string name="AppCreateEmptyTitle">Criar fatura</string>
+    <string name="AppCreateEmptyHint">Solte um PDF — ou clique</string>
+
+    <string name="AppCreateSelect">selecionar PDF</string>
+    <string name="AppCreateSelectInfo">Selecione um PDF para editar.</string>
+    <string name="AppCreateSelectMessage">
+        Selecione uma fatura em PDF[br]
+        ou arraste e solte uma fatura em PDF nesta janela.
+    </string>
+    <string name="AppCreateSelectFile">selecionar uma fatura em PDF</string>
+
+    <string name="AppCreateGenerate">criar fatura eletrônica</string>
+    <string name="AppCreateGenerateInfo">
+        Criar a fatura eletrônica com o PDF selecionado e os dados informados.
+    </string>
+    <string name="AppCreateGenerateFileSuffix">fatura-eletronica</string>
+
+    <string name="AppCreateConvert">converter para PDF/A-3</string>
+    <string name="AppCreateConvertInfo">
+        Isso pode causar erros na fatura eletrônica criada.[br]
+        Recomenda-se exportar diretamente para PDF/A, por exemplo, a partir do software de escritório.[br]
+        Valide o resultado em PDF/A depois da conversão.
+    </string>
+    <string name="AppCreateConvertWarning">
+        A fatura selecionada não está disponível em PDF/A-1 nem PDF/A-3. Sem isso, não é possível criar uma fatura eletrônica.
+    </string>
+    <string name="AppCreateConvertExperimental">experimental</string>
+
+    <string name="AppCreateGeneral">editar dados importantes</string>
+    <string name="AppCreateGeneralSender">emitente da fatura</string>
+    <string name="AppCreateGeneralSenderAdd">novo emitente</string>
+    <string name="AppCreateGeneralSenderEdit">editar emitente</string>
+    <string name="AppCreateGeneralRecipient">destinatário da fatura</string>
+    <string name="AppCreateGeneralRecipientAdd">novo destinatário</string>
+    <string name="AppCreateGeneralRecipientEdit">editar destinatário</string>
+    <string name="AppCreateGeneralInvoiceNumber">número da fatura</string>
+    <string name="AppCreateGeneralDeliveryDate">data de entrega</string>
+    <string name="AppCreateGeneralDeliveryDateStart">entrega de</string>
+    <string name="AppCreateGeneralDeliveryDateEnd">entrega até</string>
+    <string name="AppCreateGeneralDeliveryDateInfo">
+        Uma fatura eletrônica exige uma data de entrega e/ou um período de entrega.
+    </string>
+    <string name="AppCreateGeneralIssueDate">criada em</string>
+    <string name="AppCreateGeneralDueDate">vence em</string>
+
+    <string name="AppCreateItems">editar item</string>
+    <string name="AppCreateItemsAdd">adicionar</string>
+    <string name="AppCreateItemsEmpty">Nenhum item foi adicionado ainda.</string>
+    <string name="AppCreateItemsItem">item</string>
+    <string name="AppCreateItemsItemAdd">novo item</string>
+    <string name="AppCreateItemsItemEdit">editar item</string>
+    <string name="AppCreateItemsItemPrice">preço por %1$s</string>
+    <string name="AppCreateItemsItemQuantity">quantidade %1$s</string>
+    <string name="AppCreateItemsItemRemove">remover item.</string>
+    <string name="AppCreateItemsItemDescription">observações</string>
+    <string name="AppCreateItemsItemSummaryNet">valor líquido</string>
+    <string name="AppCreateItemsItemSummaryTax">valor do imposto</string>
+    <string name="AppCreateItemsItemSummaryGross">valor bruto</string>
+
+    <string name="AppCreateSummary">editar item</string>
+    <string name="AppCreateSummaryNet">valor líquido</string>
+    <string name="AppCreateSummaryTax">valor do imposto</string>
+    <string name="AppCreateSummaryGross">valor bruto</string>
+
+    <string name="AppCreateDetailsPdf">PDF selecionado</string>
+    <string name="AppCreateDetailsXml">dados do XML</string>
+
+    <string name="AppCreateErrorInvalidFields">Faltando: %1$s</string>
+    <string name="AppCreateErrorSenderTaxMissing">ID de IVA/ID fiscal (emitente)</string>
+    <string name="AppCreateErrorCurrencyMissing">moeda</string>
+    <string name="AppCreateErrorItemsMissing">itens</string>
+
+    <string name="AppCreateErrorInvalid">
+        Os dados da fatura são insuficientes. Uma fatura eletrônica só pode ser criada depois que todos os campos obrigatórios forem preenchidos.
+    </string>
+    <string name="AppCreateErrorIncompatible">
+        O modelo em PDF está no formato %1$s. Não é possível criar um Factur-X/ZUGFeRD a partir dele.
+        Use um arquivo PDF comum ou o formato PDF/A-1 ou PDF/A-3.
+    </string>
+    <string name="AppCreateErrorConversion">
+        Não foi possível converter o arquivo PDF para PDF/A-3.
+    </string>
+</resources>
