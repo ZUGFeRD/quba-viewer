@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
+
+1. General notes about translation strings.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#strings
+
+2. Be aware, that plural definitions are language specific.
+   According to your language, you might need to set different quantity values.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#plurals
+
+3. Special handling of long translation texts:
+   - Line separators (\n and \r) are ignored. Multiple lines are combined to a single line seperated by a single space.
+   - Leading and trailing space is removed on each line.
+   - Empty lines are ignored.
+   - Use [br] to enforce a line break within a translation.
+
+4. Always use natural case shift for your language. The application decides, if single words or word groups are written
+   with a capital letter or not.
+
+5. Please do not reorder / rearrange the XML elements in this file and keep empty line intact.
+
+6. Make sure, that the XML files is saved in Unicode / UTF-8 charset.
+-->
+
+<resources>
+    <string name="AppSettings">ajustes de la aplicación</string>
+
+    <string name="AppSettingsGeneral">ajustes generales</string>
+    <string name="AppSettingsGeneralInfo">
+        Estos valores predeterminados se utilizan automáticamente en determinados formularios, para no tener que introducirlos cada vez.
+    </string>
+    <string name="AppSettingsGeneralLanguage">idioma de la aplicación</string>
+    <string name="AppSettingsGeneralCountry">país predeterminado</string>
+    <string name="AppSettingsGeneralVat">impuesto predeterminado en %</string>
+    <string name="AppSettingsGeneralCurrency">moneda predeterminada</string>
+
+    <string name="AppSettingsSender">emisor de la factura</string>
+    <string name="AppSettingsSenderInfo">
+        Aquí se pueden introducir los datos predeterminados del emisor, para no tener que introducirlos cada vez.
+    </string>
+    <string name="AppSettingsSenderAdd">añadir emisor</string>
+    <string name="AppSettingsSenderEdit">editar emisor</string>
+    <string name="AppSettingsSenderImport">importar emisor</string>
+    <string name="AppSettingsSenderImportSelectFile">seleccionar archivo para importar</string>
+    <string name="AppSettingsSenderExport">exportar emisor</string>
+    <string name="AppSettingsSenderExportFileName">emisor-factura</string>
+    <string name="AppSettingsSenderRemoveAll">eliminar todos los emisores</string>
+    <string name="AppSettingsSenderRemoveAllConfirm">¿Seguro que desea eliminar todos los emisores?</string>
+
+    <string name="AppSettingsRecipient">destinatario de la factura</string>
+    <string name="AppSettingsRecipientInfo">
+        Aquí se pueden introducir los datos predeterminados del destinatario, para no tener que introducirlos cada vez.
+    </string>
+    <string name="AppSettingsRecipientAdd">añadir destinatario</string>
+    <string name="AppSettingsRecipientEdit">editar destinatario</string>
+    <string name="AppSettingsRecipientImport">importar destinatario</string>
+    <string name="AppSettingsRecipientImportSelectFile">seleccionar archivo para importar</string>
+    <string name="AppSettingsRecipientExport">exportar destinatario</string>
+    <string name="AppSettingsRecipientExportFileName">destinatarios-factura</string>
+    <string name="AppSettingsRecipientRemoveAll">eliminar todos los destinatarios</string>
+    <string name="AppSettingsRecipientRemoveAllConfirm">¿Seguro que desea eliminar todos los destinatarios?</string>
+
+    <string name="AppSettingsProduct">conceptos de la factura</string>
+    <string name="AppSettingsProductInfo">
+        Aquí se pueden introducir los conceptos predeterminados, para no tener que introducirlos cada vez.
+    </string>
+    <string name="AppSettingsProductAdd">añadir concepto</string>
+    <string name="AppSettingsProductEdit">editar concepto</string>
+    <string name="AppSettingsProductImport">importar concepto</string>
+    <string name="AppSettingsProductImportSelectFile">seleccionar archivo para importar</string>
+    <string name="AppSettingsProductExport">exportar concepto</string>
+    <string name="AppSettingsProductExportFileName">conceptos-factura</string>
+    <string name="AppSettingsProductRemoveAll">eliminar todos los conceptos</string>
+    <string name="AppSettingsProductRemoveAllConfirm">¿Seguro que desea eliminar todos los conceptos?</string>
+
+    <string name="AppSettingsTheme">opciones de visualización</string>
+    <string name="AppSettingsThemeAuto">automático</string>
+    <string name="AppSettingsThemeLight">claro</string>
+    <string name="AppSettingsThemeDark">oscuro</string>
+
+    <string name="AppSettingsCreate">generación de facturas electrónicas</string>
+    <string name="AppSettingsCreatePdfAutoConvert">
+        Convertir automáticamente los archivos no compatibles a PDF/A-3.
+    </string>
+    <string name="AppSettingsCreatePdfAutoConvertExperimental">función experimental</string>
+    <string name="AppSettingsCreatePdfAutoConvertWarning">
+        La conversión automática de archivos PDF a PDF/A-3 puede provocar errores en las facturas electrónicas creadas.
+        Lo ideal es exportar directamente desde su software de oficina a un archivo PDF/A-1 o A-3.
+        Valide después el resultado en PDF/A.
+    </string>
+    <string name="AppSettingsCreatePdfRemoveAttachments">
+        Eliminar los archivos incrustados de los archivos PDF.
+    </string>
+    <string name="AppSettingsCreatePdfRemoveAttachmentsExperimental">función experimental</string>
+    <string name="AppSettingsCreatePdfRemoveAttachmentsWarning">
+        Si un archivo PDF contiene archivos adicionales incrustados, estos se pueden eliminar automáticamente al crear
+        una factura electrónica. Esto puede evitar problemas en la validación, pero también puede causar otros.
+        Valide las facturas electrónicas creadas después de activar esta opción.
+    </string>
+
+    <string name="AppSettingsChrome">navegador web integrado</string>
+    <string name="AppSettingsChromeAcceleration">usar aceleración por hardware</string>
+    <string name="AppSettingsChromeAccelerationRestart">es necesario reiniciar tras el cambio</string>
+    <string name="AppSettingsChromeIgnoreGpuBlocklist">ignorar la lista de bloqueo de GPU</string>
+    <string name="AppSettingsChromeIgnoreGpuBlocklistHint">Puede acelerar considerablemente la visualización en chips gráficos antiguos. Desactívela de nuevo si la visualización muestra errores.</string>
+
+    <string name="AppSettingsItemAdd">añadir</string>
+    <string name="AppSettingsItemEdit">editar</string>
+    <string name="AppSettingsItemRemove">eliminar</string>
+
+    <string name="AppSettingsSectionInfo">Mostrar / ocultar más información.</string>
+    <string name="AppSettingsSectionMore">Mostrar más acciones.</string>
+
+    <string name="AppSettingsGroupWorkspace">espacio de trabajo</string>
+    <string name="AppSettingsGroupContacts">contactos</string>
+    <string name="AppSettingsGroupInvoice">factura electrónica</string>
+</resources>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
+
+1. General notes about translation strings.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#strings
+
+2. Be aware, that plural definitions are language specific.
+   According to your language, you might need to set different quantity values.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#plurals
+
+3. Special handling of long translation texts:
+   - Line separators (\n and \r) are ignored. Multiple lines are combined to a single line seperated by a single space.
+   - Leading and trailing space is removed on each line.
+   - Empty lines are ignored.
+   - Use [br] to enforce a line break within a translation.
+
+4. Always use natural case shift for your language. The application decides, if single words or word groups are written
+   with a capital letter or not.
+
+5. Please do not reorder / rearrange the XML elements in this file and keep empty line intact.
+
+6. Make sure, that the XML files is saved in Unicode / UTF-8 charset.
+-->
+
+<resources>
+    <string name="AppCheck">A fatura eletrônica “%1$s” está sendo validada…</string>
+    <string name="AppCheckPassed">A fatura eletrônica “%1$s” é válida.</string>
+    <string name="AppCheckFailed">A fatura eletrônica “%1$s” é inválida.</string>
+
+    <string name="AppCheckEmptyTitle">Validar fatura</string>
+    <string name="AppCheckEmptyHint">Solte um PDF ou XML — ou clique</string>
+
+    <string name="AppCheckSelect">selecionar fatura eletrônica</string>
+    <string name="AppCheckSelectInfo">selecionar fatura eletrônica para validação.</string>
+    <string name="AppCheckSelectMessage">
+        Selecione uma fatura eletrônica[br]
+        ou arraste e solte uma fatura eletrônica nesta janela.
+    </string>
+    <string name="AppCheckSelectFile">selecionar uma fatura eletrônica</string>
+
+    <string name="AppCheckSummary">resumo</string>
+    <string name="AppCheckSummaryExport">exportar relatório XML</string>
+    <string name="AppCheckSummaryExportPdf">exportar relatório em PDF</string>
+    <string name="AppCheckSummaryProfile">perfil</string>
+    <string name="AppCheckSummaryVersion">versão</string>
+    <string name="AppCheckSummarySignature">software utilizado</string>
+    <string name="AppCheckSummaryUnknown">desconhecido</string>
+    <string name="AppCheckSummaryMessages">mensagens</string>
+    <plurals name="AppCheckSummaryErrors">
+        <item quantity="one">%1$d erro</item>
+        <item quantity="other">%1$d erros</item>
+    </plurals>
+    <plurals name="AppCheckSummaryWarnings">
+        <item quantity="one">%1$d aviso</item>
+        <item quantity="other">%1$d avisos</item>
+    </plurals>
+    <plurals name="AppCheckSummaryNotices">
+        <item quantity="one">%1$d observação</item>
+        <item quantity="other">%1$d observações</item>
+    </plurals>
+
+    <string name="AppCheckMessages">mensagens</string>
+    <string name="AppCheckMessagesFilter">filtrar mensagens</string>
+    <string name="AppCheckMessagesFilterType">por tipo</string>
+    <string name="AppCheckMessagesFilterSeverity">por gravidade</string>
+    <string name="AppCheckMessageMessageCopy">copiar[br]mensagem</string>
+    <string name="AppCheckMessagesShowMore">mostrar mais %1$d mensagens</string>
+
+    <string name="AppCheckDetailsPdf">PDF selecionado</string>
+    <string name="AppCheckDetailsHtml">visualização do XML</string>
+    <string name="AppCheckDetailsXml">dados do XML</string>
+</resources>

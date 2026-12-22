@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
+
+1. General notes about translation strings.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#strings
+
+2. Be aware, that plural definitions are language specific.
+   According to your language, you might need to set different quantity values.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#plurals
+
+3. Special handling of long translation texts:
+   - Line separators (\n and \r) are ignored. Multiple lines are combined to a single line seperated by a single space.
+   - Leading and trailing space is removed on each line.
+   - Empty lines are ignored.
+   - Use [br] to enforce a line break within a translation.
+
+4. Always use natural case shift for your language. The application decides, if single words or word groups are written
+   with a capital letter or not.
+
+5. Please do not reorder / rearrange the XML elements in this file and keep empty line intact.
+
+6. Make sure, that the XML files is saved in Unicode / UTF-8 charset.
+-->
+
+<resources>
+    <string name="AppCheck">La factura electrónica «%1$s» se está validando…</string>
+    <string name="AppCheckPassed">La factura electrónica «%1$s» es válida.</string>
+    <string name="AppCheckFailed">La factura electrónica «%1$s» no es válida.</string>
+
+    <string name="AppCheckEmptyTitle">Validar factura</string>
+    <string name="AppCheckEmptyHint">Suelte un PDF o XML — o haga clic</string>
+
+    <string name="AppCheckSelect">seleccionar factura electrónica</string>
+    <string name="AppCheckSelectInfo">seleccionar factura electrónica para validarla.</string>
+    <string name="AppCheckSelectMessage">
+        Seleccione una factura electrónica[br]
+        o arrastre una factura electrónica hasta esta ventana y suéltela en ella.
+    </string>
+    <string name="AppCheckSelectFile">seleccionar una factura electrónica</string>
+
+    <string name="AppCheckSummary">resumen</string>
+    <string name="AppCheckSummaryExport">exportar informe XML</string>
+    <string name="AppCheckSummaryExportPdf">exportar informe PDF</string>
+    <string name="AppCheckSummaryProfile">perfil</string>
+    <string name="AppCheckSummaryVersion">versión</string>
+    <string name="AppCheckSummarySignature">software utilizado</string>
+    <string name="AppCheckSummaryUnknown">desconocido</string>
+    <string name="AppCheckSummaryMessages">mensajes</string>
+    <plurals name="AppCheckSummaryErrors">
+        <item quantity="one">%1$d error</item>
+        <item quantity="other">%1$d errores</item>
+    </plurals>
+    <plurals name="AppCheckSummaryWarnings">
+        <item quantity="one">%1$d advertencia</item>
+        <item quantity="other">%1$d advertencias</item>
+    </plurals>
+    <plurals name="AppCheckSummaryNotices">
+        <item quantity="one">%1$d aviso</item>
+        <item quantity="other">%1$d avisos</item>
+    </plurals>
+
+    <string name="AppCheckMessages">mensajes</string>
+    <string name="AppCheckMessagesFilter">filtrar mensajes</string>
+    <string name="AppCheckMessagesFilterType">por tipo</string>
+    <string name="AppCheckMessagesFilterSeverity">por gravedad</string>
+    <string name="AppCheckMessageMessageCopy">copiar[br]mensaje</string>
+    <string name="AppCheckMessagesShowMore">mostrar %1$d mensajes más</string>
+
+    <string name="AppCheckDetailsPdf">PDF seleccionado</string>
+    <string name="AppCheckDetailsHtml">visualización XML</string>
+    <string name="AppCheckDetailsXml">datos XML</string>
+</resources>

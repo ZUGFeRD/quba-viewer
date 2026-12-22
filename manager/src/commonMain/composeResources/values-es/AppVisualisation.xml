@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
+
+1. General notes about translation strings.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#strings
+
+2. Be aware, that plural definitions are language specific.
+   According to your language, you might need to set different quantity values.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#plurals
+
+3. Special handling of long translation texts:
+   - Line separators (\n and \r) are ignored. Multiple lines are combined to a single line seperated by a single space.
+   - Leading and trailing space is removed on each line.
+   - Empty lines are ignored.
+   - Use [br] to enforce a line break within a translation.
+
+4. Always use natural case shift for your language. The application decides, if single words or word groups are written
+   with a capital letter or not.
+
+5. Please do not reorder / rearrange the XML elements in this file and keep empty line intact.
+
+6. Make sure, that the XML files is saved in Unicode / UTF-8 charset.
+-->
+
+<resources>
+    <string name="AppVisualisation">La factura electrónica «%1$s» se está validando…</string>
+    <string name="AppVisualisationPassed">La factura electrónica «%1$s» es válida.</string>
+    <string name="AppVisualisationFailed">La factura electrónica «%1$s» no es válida.</string>
+
+    <string name="AppVisualisationEmptyTitle">Ver factura</string>
+    <string name="AppVisualisationEmptyHint">Suelte un PDF o XML — o haga clic</string>
+
+    <string name="AppVisualisationSelect">seleccionar factura electrónica</string>
+    <string name="AppVisualisationSelectInfo">Seleccione una factura en XML o PDF para mostrarla.</string>
+    <string name="AppVisualisationSelectMessage">
+        Seleccione una factura electrónica[br]
+        o arrastre una factura electrónica hasta esta ventana y suéltela en ella.
+    </string>
+    <string name="AppVisualisationSelectFile">seleccionar una factura electrónica</string>
+
+    <string name="AppVisualisationSummary">resumen</string>
+    <string name="AppVisualisationSummaryExport">exportar informe</string>
+    <string name="AppVisualisationSummaryProfile">perfil</string>
+    <string name="AppVisualisationSummaryVersion">versión</string>
+    <string name="AppVisualisationSummarySignature">software utilizado</string>
+    <string name="AppVisualisationSummaryUnknown">desconocido</string>
+    <string name="AppVisualisationSummaryMessages">mensajes</string>
+    <plurals name="AppVisualisationSummaryErrors">
+        <item quantity="one">%1$d error</item>
+        <item quantity="other">%1$d errores</item>
+    </plurals>
+    <plurals name="AppVisualisationSummaryWarnings">
+        <item quantity="one">%1$d advertencia</item>
+        <item quantity="other">%1$d advertencias</item>
+    </plurals>
+    <plurals name="AppVisualisationSummaryNotices">
+        <item quantity="one">%1$d aviso</item>
+        <item quantity="other">%1$d avisos</item>
+    </plurals>
+
+    <string name="AppVisualisationMessages">mensajes</string>
+    <string name="AppVisualisationMessagesFilter">filtrar mensajes</string>
+    <string name="AppVisualisationMessagesFilterType">por tipo</string>
+    <string name="AppVisualisationMessagesFilterSeverity">por gravedad</string>
+    <string name="AppVisualisationMessageMessageCopy">copiar[br]mensaje</string>
+
+    <string name="AppVisualisationDetailsPdf">PDF seleccionado</string>
+    <string name="AppVisualisationDetailsHtml">visualización XML</string>
+    <string name="AppVisualisationDetailsXml">datos XML</string>
+
+    <string name="AppVisualisationNoXml">Este archivo no contiene datos de factura electrónica (no lleva XML ZUGFeRD incrustado).</string>
+
+    <string name="AppVisualisationViewPdf">PDF</string>
+    <string name="AppVisualisationViewSplit">dividida</string>
+    <string name="AppVisualisationViewCode">Html/Xml</string>
+
+    <string name="AppVisualisationExportPdfContextMenu">Exportar visualización como PDF</string>
+    <string name="AppExportPdfFailed">No se pudo crear el PDF. Los detalles están en el archivo de registro.</string>
+    <string name="AppExportSaved">El archivo se guardó:[br]%1$s</string>
+
+    <string name="AppVisualisationHtmlPreview">vista previa HTML</string>
+    <string name="AppVisualisationHtmlGenerating">generando HTML…</string>
+    <string name="AppVisualisationNoContent">no hay contenido disponible</string>
+    <string name="AppVisualisationSwitchView">cambiar vista</string>
+    <string name="AppVisualisationOpenAttachment">abrir archivo adjunto</string>
+    <string name="AppVisualisationHtmlUnavailable">La visualización HTML no está disponible; en su lugar se muestra el código fuente XML.</string>
+    <string name="AppVisualisationXmlReadError">error al leer el archivo XML</string>
+    <string name="AppVisualisationContextMenuBack">Atrás</string>
+    <string name="AppVisualisationContextMenuForward">Adelante</string>
+    <string name="AppVisualisationContextMenuPrint">Imprimir…</string>
+    <string name="AppVisualisationContextMenuViewSource">Ver código fuente de la página</string>
+    <string name="AppVisualisationContextMenuCopy">Copiar</string>
+    <string name="AppVisualisationContextMenuSelectAll">Seleccionar todo</string>
+    <string name="AppVisualisationAttachmentOpen">Abrir archivo adjunto</string>
+    <string name="AppVisualisationAttachmentMissing">El archivo adjunto no está incluido en el archivo</string>
+    <string name="AppVisualisationAttachmentEmbeddedFiles">Otros archivos incrustados en el PDF</string>
+    <string name="AppVisualisationAttachmentFile">Archivo:</string>
+    <string name="AppVisualisationAttachmentSaveTitle">Guardar archivo adjunto</string>
+    <string name="AppVisualisationAttachmentSaveAs">Guardar como…</string>
+    <string name="AppVisualisationAttachmentUnavailableTitle">Archivo adjunto no disponible</string>
+    <string name="AppVisualisationAttachmentChanged">La factura se ha modificado desde que se abrió. Vuelva a cargarla para abrir sus archivos adjuntos.</string>
+    <string name="AppVisualisationAttachmentGone">La factura «%1$s» ya no existe. Se ha movido o se ha eliminado.</string>
+    <string name="AppVisualisationAttachmentReadError">No se pudo leer el archivo adjunto de la factura.</string>
+    <string name="AppVisualisationAttachmentReload">Volver a cargar</string>
+    <string name="AppVisualisationAttachmentCancel">Cancelar</string>
+</resources>

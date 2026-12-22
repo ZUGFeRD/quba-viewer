@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+PLEASE CONSIDER THESE NOTES BEFORE STARTING YOUR TRANSLATION WORK!
+
+1. General notes about translation strings.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#strings
+
+2. Be aware, that plural definitions are language specific.
+   According to your language, you might need to set different quantity values.
+   https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html#plurals
+
+3. Special handling of long translation texts:
+   - Line separators (\n and \r) are ignored. Multiple lines are combined to a single line seperated by a single space.
+   - Leading and trailing space is removed on each line.
+   - Empty lines are ignored.
+   - Use [br] to enforce a line break within a translation.
+
+4. Always use natural case shift for your language. The application decides, if single words or word groups are written
+   with a capital letter or not.
+
+5. Please do not reorder / rearrange the XML elements in this file and keep empty line intact.
+
+6. Make sure, that the XML files is saved in Unicode / UTF-8 charset.
+-->
+
+<resources>
+    <plurals name="UnitOfMeasurement">
+        <item quantity="one">unidade de medida</item>
+        <item quantity="other">unidades de medida</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_LS">valor global</string>
+    <plurals name="UnitOfMeasurement_LS_Value">
+        <item quantity="one">valor global</item>
+        <item quantity="other">valor global</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_P1">por cento</string>
+    <plurals name="UnitOfMeasurement_P1_Value">
+        <item quantity="one">por cento</item>
+        <item quantity="other">por cento</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_C62">quantidade</string>
+    <plurals name="UnitOfMeasurement_C62_Value">
+        <item quantity="one">unidade</item>
+        <item quantity="other">unidades</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_H87">quantidade de peças</string>
+    <plurals name="UnitOfMeasurement_H87_Value">
+        <item quantity="one">peça</item>
+        <item quantity="other">peças</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_NAR">quantidade de artigos</string>
+    <plurals name="UnitOfMeasurement_NAR_Value">
+        <item quantity="one">artigo</item>
+        <item quantity="other">artigos</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_NPR">quantidade de pares</string>
+    <plurals name="UnitOfMeasurement_NPR_Value">
+        <item quantity="one">par</item>
+        <item quantity="other">pares</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_SET">quantidade de conjuntos</string>
+    <plurals name="UnitOfMeasurement_SET_Value">
+        <item quantity="one">conjunto</item>
+        <item quantity="other">conjuntos</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_ANN">anos</string>
+    <plurals name="UnitOfMeasurement_ANN_Value">
+        <item quantity="one">ano</item>
+        <item quantity="other">anos</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_MON">meses</string>
+    <plurals name="UnitOfMeasurement_MON_Value">
+        <item quantity="one">mês</item>
+        <item quantity="other">meses</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_WEE">semanas</string>
+    <plurals name="UnitOfMeasurement_WEE_Value">
+        <item quantity="one">semana</item>
+        <item quantity="other">semanas</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_DAY">dias</string>
+    <plurals name="UnitOfMeasurement_DAY_Value">
+        <item quantity="one">dia</item>
+        <item quantity="other">dias</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_HUR">horas</string>
+    <plurals name="UnitOfMeasurement_HUR_Value">
+        <item quantity="one">hora</item>
+        <item quantity="other">horas</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_MIN">minutos</string>
+    <plurals name="UnitOfMeasurement_MIN_Value">
+        <item quantity="one">minuto</item>
+        <item quantity="other">minutos</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_SEC">segundos</string>
+    <plurals name="UnitOfMeasurement_SEC_Value">
+        <item quantity="one">segundo</item>
+        <item quantity="other">segundos</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_HAR">hectares</string>
+    <plurals name="UnitOfMeasurement_HAR_Value">
+        <item quantity="one">hectare</item>
+        <item quantity="other">hectares</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_MTK">metro quadrado</string>
+    <plurals name="UnitOfMeasurement_MTK_Value">
+        <item quantity="one">metro quadrado</item>
+        <item quantity="other">metros quadrados</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_MMK">milímetro quadrado</string>
+    <plurals name="UnitOfMeasurement_MMK_Value">
+        <item quantity="one">milímetro quadrado</item>
+        <item quantity="other">milímetros quadrados</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_SMI">milhas</string>
+    <plurals name="UnitOfMeasurement_SMI_Value">
+        <item quantity="one">milha</item>
+        <item quantity="other">milhas</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_KMT">quilômetro</string>
+    <plurals name="UnitOfMeasurement_KMT_Value">
+        <item quantity="one">quilômetro</item>
+        <item quantity="other">quilômetros</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_MTR">metro</string>
+    <plurals name="UnitOfMeasurement_MTR_Value">
+        <item quantity="one">metro</item>
+        <item quantity="other">metros</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_MMT">milímetro</string>
+    <plurals name="UnitOfMeasurement_MMT_Value">
+        <item quantity="one">milímetro</item>
+        <item quantity="other">milímetros</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_MTQ">metro cúbico</string>
+    <plurals name="UnitOfMeasurement_MTQ_Value">
+        <item quantity="one">metro cúbico</item>
+        <item quantity="other">metros cúbicos</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_LTR">litro</string>
+    <plurals name="UnitOfMeasurement_LTR_Value">
+        <item quantity="one">litro</item>
+        <item quantity="other">litros</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_TNE">toneladas (métricas)</string>
+    <plurals name="UnitOfMeasurement_TNE_Value">
+        <item quantity="one">tonelada</item>
+        <item quantity="other">toneladas</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_KGM">quilogramas</string>
+    <plurals name="UnitOfMeasurement_KGM_Value">
+        <item quantity="one">quilograma</item>
+        <item quantity="other">quilogramas</item>
+    </plurals>
+
+    <string name="UnitOfMeasurement_KWH">quilowatts-hora</string>
+    <plurals name="UnitOfMeasurement_KWH_Value">
+        <item quantity="one">quilowatt-hora</item>
+        <item quantity="other">quilowatts-hora</item>
+    </plurals>
+</resources>

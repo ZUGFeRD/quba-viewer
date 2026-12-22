@@ -29,6 +29,8 @@ internal fun Language.toVisualizerLanguage(): ZUGFeRDVisualizer.Language =
         Language.DE -> ZUGFeRDVisualizer.Language.DE
         Language.EN -> ZUGFeRDVisualizer.Language.EN
         Language.FR -> ZUGFeRDVisualizer.Language.FR
+        // Mustang's visualization templates currently cover DE/EN/FR only.
+        Language.PT, Language.ES -> ZUGFeRDVisualizer.Language.EN
     }
 
 /**

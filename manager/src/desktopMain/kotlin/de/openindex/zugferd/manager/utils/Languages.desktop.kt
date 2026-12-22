@@ -27,6 +27,9 @@ private fun Locale.isSameCountry(code: String): Boolean =
     country.equals(code, true) || isO3Country.equals(code, true)
 
 actual fun setCurrentLanguage(language: Language, country: String?) {
+    // The Portuguese resources are Brazilian Portuguese (values-pt-rBR).
+    @Suppress("NAME_SHADOWING")
+    val country = if (language == Language.PT) "BR" else country
     val currentLocale = Locale.getDefault()
 
     // No need to switch locales,

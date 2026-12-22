@@ -31,6 +31,12 @@ enum class Language(
     FR(
         code = "fr",
     ),
+    PT(
+        code = "pt",
+    ),
+    ES(
+        code = "es",
+    ),
 
     ;
 
